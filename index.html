@@ -85,6 +85,10 @@ button{font-family:inherit}
 .chip{padding:8px 14px;border-radius:10px;border:1px solid rgba(232,182,76,.45);background:linear-gradient(180deg,#5a3d1f,#3a2611);color:var(--ink);font-size:16px;font-weight:600;cursor:pointer;transition:transform .15s,opacity .2s}
 .chip:hover{transform:translateY(-2px)}
 .chip.used{opacity:.18;pointer-events:none}
+.chip{touch-action:none;user-select:none;-webkit-user-select:none}
+.chip.lifted{opacity:.35}
+.dragghost{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-60%) scale(1.12);box-shadow:0 12px 30px rgba(0,0,0,.6),0 0 18px rgba(232,182,76,.5);border-color:var(--gold2)}
+.blank.over{border-color:var(--gold2);background:rgba(232,182,76,.3);transform:scale(1.08)}
 
 /* order */
 .olist{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:8px}
@@ -206,7 +210,7 @@ h3{color:var(--gold2);margin:16px 0 4px;font-size:17px}
   .stat{padding:4px 9px;font-size:14px}
   .iconbtn{width:38px;height:38px;font-size:17px}
   #hud .row{gap:6px}
-  #speaking{bottom:auto;top:calc(env(safe-area-inset-top) + 92px)}
+  #speaking{bottom:auto;top:calc(env(safe-area-inset-top) + 140px);padding:5px 10px;font-size:12px}
 }
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
@@ -897,7 +901,7 @@ const KIND = {
   check: { type: 'שאלת בחירה', task: 'בחרו את התשובה הנכונה.', narr: 'בחרו את התשובה הנכונה.' },
   quiz: { type: 'שאלת בחירה', task: 'בחרו את התשובה הנכונה.', narr: 'קראו את השאלה, ובחרו את התשובה הנכונה.' },
   choice: { type: 'שאלת זיהוי', task: 'קראו את המקרה ובחרו את התשובה המתאימה.', narr: 'קראו את המקרה, ובחרו את התשובה המתאימה.' },
-  blanks: { type: 'השלמה', task: 'לחצו על מילה מהמחסן כדי לשבץ אותה במקום הריק הבא (המסומן בכתום). לחיצה על מילה ששובצה מחזירה אותה למחסן. שימו לב: יש במחסן גם מילים מיותרות.', narr: 'השלימו את המשפטים. לחצו על מילה כדי לשבץ אותה במקום הריק.' },
+  blanks: { type: 'השלמה', task: 'גררו מילה מהמחסן אל המקום הריק המתאים, או לחצו עליה כדי לשבץ אותה במקום הריק הבא (המסומן בכתום). לחיצה על מילה ששובצה מחזירה אותה למחסן. שימו לב: יש במחסן גם מילים מיותרות.', narr: 'השלימו את המשפטים. גררו מילה למקום הריק, או לחצו עליה.' },
   order: { type: 'סידור', task: 'סדרו את הפריטים מהראשון (למעלה) לאחרון (למטה). גררו פריט, או השתמשו בחיצים, ולחצו "בדיקה".', narr: '' },
   event: { type: 'שאלת אירוע', task: 'קראו את הקטע, וענו בארבעה שלבים כמו בבגרות: מושג ← מרכיבי ההגדרה ← ציטוט ← הסבר.', narr: 'שאלת אירוע. קראו את הקטע, וענו בארבעה שלבים: מושג, מרכיבי ההגדרה, ציטוט והסבר.' },
   exam: { type: 'שאלה פתוחה', task: 'כתבו תשובה מלאה במבנה של בגרות: ציינו, הציגו, צטטו והסבירו. ואז לחצו "בדיקה".', narr: 'שאלת בגרות פתוחה. קראו את הקטע, וכתבו תשובה מלאה: ציינו, הציגו, צטטו והסבירו.' }
@@ -969,7 +973,7 @@ function buildFill(body, q) {
     else sen.appendChild(document.createTextNode(pt));
   });
   const bank = el('div', 'bank', '<div class="lbl">📦 מחסן המילים</div>'); body.appendChild(bank);
-  cur.bank.forEach((w, ci) => { const c = el('button', 'chip', esc(w)); c.dataset.ci = ci; c.onclick = () => placeWord(ci); bank.appendChild(c); });
+  cur.bank.forEach((w, ci) => { const c = el('button', 'chip', esc(w)); c.dataset.ci = ci; c.addEventListener('pointerdown', e => chipDown(e, c, ci)); c.addEventListener('click', e => { e.preventDefault(); if (e.detail === 0) placeWord(ci); }); bank.appendChild(c); });
   refreshFill();
 }
 const slotWord = k => cur.slots[k] == null ? null : cur.bank[cur.slots[k]];
@@ -983,7 +987,41 @@ function refreshFill() {
   const used = new Set(cur.slots.filter(s => s != null));
   document.querySelectorAll('.chip').forEach(c => c.classList.toggle('used', used.has(+c.dataset.ci)));
 }
-function placeWord(ci) {
+/* גרירה של מילה (עכבר ומגע). לחיצה בלי תזוזה = שיבוץ במקום הריק הבא */
+function chipDown(e, chip, ci) {
+  if (cur.solved || chip.classList.contains('used')) return;
+  e.preventDefault();
+  const sx = e.clientX, sy = e.clientY; let ghost = null, over = null;
+  try { chip.setPointerCapture(e.pointerId); } catch (_) {}
+  const blankAt = (x, y) => { const t = document.elementFromPoint(x, y); const b = t && t.closest && t.closest('.blank'); return b && !b.classList.contains('good') ? b : null; };
+  const mv = ev => {
+    if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return;
+    if (!ghost) { ghost = chip.cloneNode(true); ghost.classList.add('dragghost'); document.body.appendChild(ghost); chip.classList.add('lifted'); }
+    ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+    const b = blankAt(ev.clientX, ev.clientY);
+    if (b !== over) { over && over.classList.remove('over'); over = b; over && over.classList.add('over'); }
+    // גלילה אוטומטית של החלון כשגוררים לקצה
+    const p = $('#panel'), r = p.getBoundingClientRect();
+    if (ev.clientY < r.top + 40) p.scrollTop -= 12; else if (ev.clientY > r.bottom - 40) p.scrollTop += 12;
+  };
+  const up = ev => {
+    chip.removeEventListener('pointermove', mv); chip.removeEventListener('pointerup', up); chip.removeEventListener('pointercancel', up);
+    over && over.classList.remove('over'); chip.classList.remove('lifted');
+    if (!ghost) { if (ev.type === 'pointerup') placeWord(ci); return; }
+    ghost.remove();
+    const b = ev.type === 'pointerup' ? blankAt(ev.clientX, ev.clientY) : null;
+    if (b) placeWord(ci, +b.dataset.slot);
+  };
+  chip.addEventListener('pointermove', mv); chip.addEventListener('pointerup', up); chip.addEventListener('pointercancel', up);
+}
+function placeWord(ci, slot) {
+  if (cur.solved) return;
+  if (slot != null) {
+    const old = cur.slots.indexOf(ci); if (old >= 0) cur.slots[old] = null;
+    cur.slots[slot] = ci; SFX.place();
+    document.querySelector(`.blank[data-slot="${slot}"]`).classList.remove('bad');
+    refreshFill(); return;
+  }
   if (cur.solved) return;
   const k = cur.slots.findIndex(s => s == null); if (k < 0) return;
   cur.slots[k] = ci; SFX.place();
@@ -1027,7 +1065,7 @@ function startDrag(e, li, pos) {
   e.preventDefault();
   const ul = $('#olist'), items = [...ul.children], startY = e.clientY;
   const h = li.getBoundingClientRect().height + 8;
-  li.classList.add('dragging'); li.setPointerCapture(e.pointerId);
+  li.classList.add('dragging'); try { li.setPointerCapture(e.pointerId); } catch (_) {}
   let target = pos;
   const mv = ev => {
     const dy = ev.clientY - startY; li.style.transform = `translateY(${dy}px)`;
