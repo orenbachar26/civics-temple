@@ -107,6 +107,14 @@ textarea:focus{outline:2px solid rgba(255,138,60,.6)}
 .check{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px;font-size:14.5px}
 .check li{padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.04)}
 .check li.ok{color:var(--ok)} .check li.no{color:#ffb0a8}
+.passage{background:linear-gradient(180deg,rgba(240,222,180,.10),rgba(240,222,180,.04));border-right:4px solid var(--gold);border-radius:10px;padding:11px 13px;margin:0 0 12px;font-size:16px;line-height:1.7;font-family:var(--display)}
+.ptitle small{font-family:var(--font);font-size:14px;color:var(--ink2)}
+.evdots{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.evdots span{font-size:12.5px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(232,182,76,.2);color:var(--ink2)}
+.evdots span.cur{background:rgba(255,138,60,.22);border-color:var(--ember);color:#ffd9bd;font-weight:700}
+.evdots span.done{background:rgba(95,208,138,.18);border-color:var(--ok);color:#c8f5d8}
+.stepq{font-size:15.5px;line-height:1.6;margin-bottom:10px}
+.opt.multi.sel{border-color:var(--gold);background:rgba(232,182,76,.18)}
 .model{margin-top:10px;padding:12px;border-radius:12px;background:rgba(95,208,138,.08);border:1px solid rgba(95,208,138,.35);font-size:15px;line-height:1.65}
 
 .actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px;align-items:center}
@@ -236,7 +244,7 @@ h3{color:var(--gold2);margin:16px 0 4px;font-size:17px}
   <div class="card reveal">
     <div class="kicker">אזרחות · שכבת יב · הכנה לבגרות</div>
     <h1 class="title">מקדש הבגרות האבוד</h1>
-    <p class="sub">שתים עשרה דלתות אבן חוסמות את הדרך אל האוצר.<br>כל דלת נפתחת רק למי שעונה נכון על השאלה החקוקה בה.</p>
+    <p class="sub">שתים עשרה דלתות אבן חוסמות את הדרך אל האוצר.<br>כל דלת נפתחת רק למי שעונה נכון על השאלה החקוקה בה.<br><b id="poolInfo" style="color:var(--gold2)"></b></p>
     <div class="rules">
       <div class="rule"><b>🏆 נקודות</b>שאלות קשות שוות יותר. ניסיון ראשון = מלוא הנקודות.</div>
       <div class="rule"><b>🔥 רצף</b>3 תשובות ברצף ×1.5, ו־5 ברצף ×2.</div>
@@ -284,17 +292,56 @@ h3{color:var(--gold2);margin:16px 0 4px;font-size:17px}
   <div class="card" id="endCard"></div>
 </div>
 
-<script src="questions.js"></script>
+<script src="pool.js"></script>
 <script type="module">
 import * as THREE from './three.module.min.js';
 
 /* =====================================================================
    DATA / STATE
    ===================================================================== */
-const Q = window.QUESTIONS;
-const N = Q.length;
+const POOL = window.POOL;
+const UNIT_T = Object.fromEntries(POOL.units.map(u => [u.id, u.title]));
+const ALL_OPT = 'כל התשובות נכונות';
+const LS_SEEN = 'temple-civics-seen-v2';
+/* מבנה המשחק: 12 תחנות מהקל לקשה, כל תחנה מיחידה אחרת */
+const PLAN = [
+  ['check', 1], ['choice', 1], ['check', 1], ['blanks', 2], ['quiz2', 2], ['order', 2],
+  ['quiz2', 2], ['choice', 2], ['event', 3], ['quiz3', 3], ['event', 3], ['exam', 4]
+];
+const N = PLAN.length;
+let Q = [];
+window.__temple = { get Q() { return Q; }, get cur() { return cur; } };   // לבדיקות בלבד
+function matchKind(it, kind) {
+  if (kind === 'quiz2') return it.kind === 'quiz' && it.level === 2;
+  if (kind === 'quiz3') return it.kind === 'quiz' && it.level === 3;
+  return it.kind === kind;
+}
+function pickGame() {
+  let seen = new Set(); try { seen = new Set(JSON.parse(localStorage.getItem(LS_SEEN) || '[]')); } catch (e) {}
+  const usedUnits = new Set(), usedIds = new Set(), out = [];
+  for (const [kind, lvl] of PLAN) {
+    const cand = POOL.items.filter(it => matchKind(it, kind) && !usedIds.has(it.id));
+    let pref = cand.filter(it => !usedUnits.has(it.unit) && !seen.has(it.id));
+    if (!pref.length) pref = cand.filter(it => !usedUnits.has(it.unit));
+    if (!pref.length) pref = cand;
+    const units = [...new Set(pref.map(i => i.unit))];
+    const u = units[Math.random() * units.length | 0];
+    const its = pref.filter(i => i.unit === u);
+    const it = its[Math.random() * its.length | 0];
+    out.push(it.id); usedUnits.add(it.unit); usedIds.add(it.id);
+  }
+  out.forEach(i => seen.add(i));
+  if (seen.size > POOL.items.length * .85) seen = new Set(out);
+  try { localStorage.setItem(LS_SEEN, JSON.stringify([...seen])); } catch (e) {}
+  return out;
+}
+function loadGame(ids) {
+  const byId = Object.fromEntries(POOL.items.map(i => [i.id, i]));
+  Q = ids.map((id, k) => Object.assign({}, byId[id], { level: PLAN[k][1] }));
+  return Q.every(q => q.id);
+}
 const CREDIT = 'אורן בכר';
-const LS_STATE = 'temple-civics-12-state-v1';
+const LS_STATE = 'temple-civics-12-state-v2';
 const LS_BOARD = 'temple-civics-12-board-v1';
 const LS_KEY = 'temple-civics-gemini-key';
 const LS_VOICE = 'temple-civics-gemini-voice';
@@ -309,6 +356,7 @@ const ACH = [
   { id: 'streak3', ic: '🔥', name: 'רצף לוהט', desc: '3 תשובות נכונות ברצף, בניסיון ראשון' },
   { id: 'streak5', ic: '⚡', name: 'בלתי ניתנים לעצירה', desc: '5 תשובות נכונות ברצף' },
   { id: 'order', ic: '📜', name: 'מסע בזמן', desc: 'פתרתם שאלת סידור בניסיון ראשון' },
+  { id: 'event', ic: '🔎', name: 'חוקרי אירועים', desc: 'פתרתם שאלת אירוע בלי אף טעות' },
   { id: 'open', ic: '✍️', name: 'כותבי בגרות', desc: 'עברתם שאלה פתוחה בניסיון ראשון' },
   { id: 'halfway', ic: '🗺️', name: 'חצי הדרך', desc: 'עברתם 6 דלתות' },
   { id: 'nohint', ic: '🌑', name: 'בחושך מוחלט', desc: 'סיימתם בלי להשתמש ברמז' },
@@ -317,7 +365,7 @@ const ACH = [
 ];
 
 const fresh = () => ({
-  station: 0, score: 0, lives: 3, hints: 3, streak: 0, bestStreak: 0,
+  ids: [], station: 0, score: 0, lives: 3, hints: 3, streak: 0, bestStreak: 0,
   livesLost: 0, hintsUsed: 0, firstTry: 0, quakes: 0, ach: [], done: [], t0: Date.now(), elapsed: 0
 });
 let S = fresh();
@@ -845,22 +893,38 @@ function flyPoints(n) { const f = $('#pointsFly'); f.textContent = '+' + n; f.cl
 /* =====================================================================
    STATIONS
    ===================================================================== */
-function stationNarr(i) { return `דלת ${i + 1}. ${Q[i].narr}`; }
+const KIND = {
+  check: { type: 'שאלת בחירה', task: 'בחרו את התשובה הנכונה.', narr: 'בחרו את התשובה הנכונה.' },
+  quiz: { type: 'שאלת בחירה', task: 'בחרו את התשובה הנכונה.', narr: 'קראו את השאלה, ובחרו את התשובה הנכונה.' },
+  choice: { type: 'שאלת זיהוי', task: 'קראו את המקרה ובחרו את התשובה המתאימה.', narr: 'קראו את המקרה, ובחרו את התשובה המתאימה.' },
+  blanks: { type: 'השלמה', task: 'לחצו על מילה מהמחסן כדי לשבץ אותה במקום הריק הבא (המסומן בכתום). לחיצה על מילה ששובצה מחזירה אותה למחסן. שימו לב: יש במחסן גם מילים מיותרות.', narr: 'השלימו את המשפטים. לחצו על מילה כדי לשבץ אותה במקום הריק.' },
+  order: { type: 'סידור', task: 'סדרו את הפריטים מהראשון (למעלה) לאחרון (למטה). גררו פריט, או השתמשו בחיצים, ולחצו "בדיקה".', narr: '' },
+  event: { type: 'שאלת אירוע', task: 'קראו את הקטע, וענו בארבעה שלבים כמו בבגרות: מושג ← מרכיבי ההגדרה ← ציטוט ← הסבר.', narr: 'שאלת אירוע. קראו את הקטע, וענו בארבעה שלבים: מושג, מרכיבי ההגדרה, ציטוט והסבר.' },
+  exam: { type: 'שאלה פתוחה', task: 'כתבו תשובה מלאה במבנה של בגרות: ציינו, הציגו, צטטו והסבירו. ואז לחצו "בדיקה".', narr: 'שאלת בגרות פתוחה. קראו את הקטע, וכתבו תשובה מלאה: ציינו, הציגו, צטטו והסבירו.' }
+};
+const STEP_LBL = { concept: 'ציון המושג', parts: 'הצגה – מרכיבי ההגדרה', quote: 'ציטוט', link: 'הסבר – קישור בין הציטוט להגדרה' };
+const kindNarr = q => q.kind === 'order' ? q.text : KIND[q.kind].narr;
+function stationNarr(i) { const q = Q[i]; return `דלת ${i + 1}. ${UNIT_T[q.unit]}. ${kindNarr(q)}`; }
+function askOf(q) {
+  const a = (q.ask || '').replace(/^לכל (מקרה|תיאור|משפט|דוגמה|פעולה|אמירה|ציטוט|פריט|חוק|מצב)[^–-]*[–-]\s*/, '').trim();
+  return a && !/^לכל /.test(a) ? a : (q.lead || 'מה מתאים?');
+}
 
 function showStation(i) {
-  const q = Q[i];
+  const q = Q[i], K = KIND[q.kind];
   cur = { i, q, attempts: 0, hintsUsed: 0, solved: false, removed: new Set(), wrongs: new Set() };
   const p = $('#panel'); p.className = ''; p.innerHTML = '';
-  p.appendChild(el('div', 'ptop', `<span class="badge">דלת ${i + 1} / ${N}</span><span class="badge">${TYPE_NAME[q.type]}</span><span class="lvl">רמה: ${LEVEL_NAME[q.level]} · ${BASE[q.level - 1]} נק׳</span>`));
-  p.appendChild(el('div', 'ptitle', esc(q.topic)));
-  p.appendChild(el('div', 'task', `<b>🎯 המשימה:</b><span>${esc(q.task)}</span>`));
+  p.appendChild(el('div', 'ptop', `<span class="badge">דלת ${i + 1} / ${N}</span><span class="badge">${K.type}</span><span class="lvl">רמה: ${LEVEL_NAME[q.level]} · ${BASE[q.level - 1]} נק׳</span>`));
+  p.appendChild(el('div', 'ptitle', esc(UNIT_T[q.unit]) + (q.lead && q.kind !== 'choice' ? `<small> · ${esc(q.lead)}</small>` : '')));
+  p.appendChild(el('div', 'task', `<b>🎯 המשימה:</b><span>${esc(K.task)}</span>`));
   const body = el('div', 'qbody'); p.appendChild(body);
   if (q.type === 'mc') buildMC(body, q);
   if (q.type === 'fill') buildFill(body, q);
   if (q.type === 'order') buildOrder(body, q);
+  if (q.type === 'event') buildEvent(body, q);
   if (q.type === 'open') buildOpen(body, q);
   const act = el('div', 'actions'); act.id = 'acts'; p.appendChild(act);
-  if (q.type !== 'mc') { const b = el('button', 'btn primary', q.type === 'open' ? 'בדיקה' : 'בדיקה ופתיחת הדלת'); b.id = 'btnCheck'; b.onclick = check; act.appendChild(b); }
+  if (q.type === 'fill' || q.type === 'order' || q.type === 'open') { const b = el('button', 'btn primary', q.type === 'open' ? 'בדיקה' : 'בדיקה ופתיחת הדלת'); b.id = 'btnCheck'; b.onclick = check; act.appendChild(b); }
   const hb = el('button', 'btn hint', `🕯️ רמז (${S.hints})`); hb.id = 'btnHint'; hb.onclick = useHint; hb.disabled = S.hints <= 0; act.appendChild(hb);
   p.appendChild(el('div', 'feedback', '')).id = 'fb';
   void p.offsetWidth; p.classList.add('show'); p.scrollTop = 0;
@@ -870,14 +934,20 @@ function showStation(i) {
 }
 
 /* ---- MC ---- */
+function optOrder(opts, keep) {
+  let order = opts.map((_, k) => k);
+  if (keep) return order;
+  const last = opts.length - 1;
+  if (opts[last] === ALL_OPT) return shuffle(order.filter(k => k !== last)).concat(last);   // "כל התשובות נכונות" תמיד אחרונה
+  return shuffle(order);
+}
 function buildMC(body, q) {
-  body.appendChild(el('p', 'qtext', esc(q.text)));
+  if (q.kind === 'choice') {
+    body.appendChild(el('div', 'passage', esc(q.text)));
+    body.appendChild(el('p', 'qtext', `<b>${esc(askOf(q))}</b>`));
+  } else body.appendChild(el('p', 'qtext', esc(q.text)));
   const box = el('div', 'opts'); body.appendChild(box);
-  let order = q.options.map((_, k) => k);
-  if (!q.noShuffle) order = shuffle(order);
-  else { const lastIdx = q.options.length - 1; order = shuffle(order.filter(k => k !== lastIdx)).concat(lastIdx); }
-  cur.order = order;
-  order.forEach((k, pos) => {
+  optOrder(q.options, q.keepOrder).forEach((k, pos) => {
     const b = el('button', 'opt', `<span class="k">${HEB[pos]}</span><span>${esc(q.options[k])}</span>`);
     b.dataset.k = k; b.onclick = () => answerMC(k, b); box.appendChild(b);
   });
@@ -885,37 +955,39 @@ function buildMC(body, q) {
 function answerMC(k, b) {
   if (cur.solved || busy) return;
   SFX.click();
-  if (k === cur.q.correct) { b.classList.add('right'); [...document.querySelectorAll('.opt')].forEach(o => o.disabled = true); solved(); }
+  if (k === cur.q.correct) { b.classList.add('right'); document.querySelectorAll('.opt').forEach(o => o.disabled = true); solved(); }
   else { b.classList.add('wrong'); b.disabled = true; cur.wrongs.add(k); wrong('זו לא התשובה. הדלת לא זזה – נסו שוב.'); }
 }
 
 /* ---- FILL ---- */
 function buildFill(body, q) {
-  cur.slots = q.answers.map(() => null);
+  cur.bank = shuffle(q.bank.map(w => w));
+  cur.slots = q.answers.map(() => null);           // כל מקום ריק מחזיק את מספר הכרטיס במחסן
   const sen = el('div', 'sentence'); body.appendChild(sen);
   q.parts.forEach(pt => {
     if (typeof pt === 'number') { const s = el('span', 'blank', '&nbsp;'); s.dataset.slot = pt; s.onclick = () => clearSlot(pt); sen.appendChild(s); }
     else sen.appendChild(document.createTextNode(pt));
   });
   const bank = el('div', 'bank', '<div class="lbl">📦 מחסן המילים</div>'); body.appendChild(bank);
-  shuffle(q.bank).forEach(w => { const c = el('button', 'chip', esc(w)); c.dataset.w = w; c.onclick = () => placeWord(w, c); bank.appendChild(c); });
+  cur.bank.forEach((w, ci) => { const c = el('button', 'chip', esc(w)); c.dataset.ci = ci; c.onclick = () => placeWord(ci); bank.appendChild(c); });
   refreshFill();
 }
+const slotWord = k => cur.slots[k] == null ? null : cur.bank[cur.slots[k]];
 function refreshFill() {
   const nextIdx = cur.slots.findIndex(s => s == null);
   document.querySelectorAll('.blank').forEach(b => {
-    const k = +b.dataset.slot, w = cur.slots[k];
+    const k = +b.dataset.slot, w = slotWord(k);
     b.classList.toggle('filled', w != null); b.classList.toggle('next', k === nextIdx && !cur.solved);
     if (!b.classList.contains('good')) b.innerHTML = w != null ? esc(w) : '&nbsp;';
   });
-  const used = cur.slots.filter(Boolean);
-  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('used', used.includes(c.dataset.w)));
+  const used = new Set(cur.slots.filter(s => s != null));
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('used', used.has(+c.dataset.ci)));
 }
-function placeWord(w) {
+function placeWord(ci) {
   if (cur.solved) return;
   const k = cur.slots.findIndex(s => s == null); if (k < 0) return;
-  cur.slots[k] = w; SFX.place();
-  const b = document.querySelector(`.blank[data-slot="${k}"]`); b.classList.remove('bad');
+  cur.slots[k] = ci; SFX.place();
+  document.querySelector(`.blank[data-slot="${k}"]`).classList.remove('bad');
   refreshFill();
 }
 function clearSlot(k) {
@@ -924,10 +996,11 @@ function clearSlot(k) {
   if (b.classList.contains('good')) return;
   cur.slots[k] = null; b.classList.remove('bad'); SFX.click(); refreshFill();
 }
+function filledText(q) { return q.parts.map(p => typeof p === 'number' ? q.answers[p] : p).join(''); }
 
 /* ---- ORDER ---- */
 function buildOrder(body, q) {
-  body.appendChild(el('p', 'qtext', esc(q.text)));
+  body.appendChild(el('p', 'qtext', `<b>${esc(q.text)}</b>`));
   let ord = q.items.map((_, k) => k);
   do { ord = shuffle(ord); } while (ord.every((v, k) => v === k));
   cur.ord = ord; cur.locked = new Set();
@@ -970,24 +1043,95 @@ function startDrag(e, li, pos) {
   };
   li.addEventListener('pointermove', mv); li.addEventListener('pointerup', up); li.addEventListener('pointercancel', up);
 }
+function orderText(q) { return 'הסדר הנכון: ' + q.items.map((t, k) => t + (q.years ? ` (${q.years[k]})` : '')).join(' ← '); }
 
-/* ---- OPEN ---- */
+/* ---- EVENT (שאלת אירוע סגורה בארבעה שלבים) ---- */
+function buildEvent(body, q) {
+  body.appendChild(el('div', 'passage', esc(q.passage)));
+  const dots = el('div', 'evdots'); dots.id = 'evdots';
+  q.steps.forEach((s, k) => dots.appendChild(el('span', '', `${k + 1}. ${STEP_LBL[s.k].split(' – ')[0]}`)));
+  body.appendChild(dots);
+  const box = el('div', 'evstep'); box.id = 'evstep'; body.appendChild(box);
+  cur.step = 0; renderStep();
+}
+function renderStep() {
+  const q = cur.q, s = q.steps[cur.step], box = $('#evstep');
+  [...$('#evdots').children].forEach((d, k) => d.className = k < cur.step ? 'done' : k === cur.step ? 'cur' : '');
+  cur.removed = new Set(); cur.wrongs = new Set(); cur.sel = new Set();
+  box.innerHTML = '';
+  box.appendChild(el('div', 'stepq', `<b>שלב ${cur.step + 1} מתוך ${q.steps.length}: ${STEP_LBL[s.k]}</b><br>${esc(s.q)}${s.k === 'parts' ? '<br><small>סמנו את <b>כל</b> המרכיבים הנכונים, ולחצו "בדיקת המרכיבים".</small>' : ''}`));
+  const opts = el('div', 'opts'); box.appendChild(opts);
+  optOrder(s.o, s.k === 'quote').forEach((k, pos) => {
+    const b = el('button', 'opt' + (s.k === 'parts' ? ' multi' : ''), `<span class="k">${s.k === 'parts' ? '☐' : HEB[pos]}</span><span>${esc(s.o[k])}</span>`);
+    b.dataset.k = k;
+    b.onclick = () => s.k === 'parts' ? toggPart(k, b) : answerStep(k, b);
+    opts.appendChild(b);
+  });
+  if (s.k === 'parts') { const cb = el('button', 'btn primary', 'בדיקת המרכיבים'); cb.id = 'btnParts'; cb.style.marginTop = '10px'; cb.onclick = checkParts; box.appendChild(cb); }
+}
+function toggPart(k, b) {
+  if (cur.solved || busy) return;
+  SFX.click();
+  if (cur.sel.has(k)) cur.sel.delete(k); else cur.sel.add(k);
+  b.classList.toggle('sel', cur.sel.has(k)); b.querySelector('.k').textContent = cur.sel.has(k) ? '☑' : '☐';
+}
+function checkParts() {
+  if (cur.solved || busy) return;
+  const s = cur.q.steps[cur.step], A = new Set(s.a);
+  const wrongSel = [...cur.sel].filter(k => !A.has(k)), missing = [...A].filter(k => !cur.sel.has(k));
+  if (!wrongSel.length && !missing.length) {
+    document.querySelectorAll('#evstep .opt').forEach(b => { b.disabled = true; if (A.has(+b.dataset.k)) b.classList.add('right'); });
+    $('#btnParts').remove(); stepDone(s); return;
+  }
+  wrongSel.forEach(k => { cur.sel.delete(k); const b = document.querySelector(`#evstep .opt[data-k="${k}"]`); b.classList.remove('sel'); b.classList.add('wrong'); b.disabled = true; b.querySelector('.k').textContent = '✗'; });
+  const msg = [wrongSel.length ? `${wrongSel.length} מרכיבים שסימנתם אינם חלק מההגדרה (סומנו באדום)` : '', missing.length ? `חסרים עוד ${missing.length} מרכיבים נכונים` : ''].filter(Boolean).join(', ');
+  wrong(msg + '. נסו שוב.');
+}
+function answerStep(k, b) {
+  if (cur.solved || busy) return;
+  const s = cur.q.steps[cur.step]; SFX.click();
+  if (k === s.a) { b.classList.add('right'); document.querySelectorAll('#evstep .opt').forEach(o => o.disabled = true); stepDone(s); }
+  else { b.classList.add('wrong'); b.disabled = true; cur.wrongs.add(k); wrong('לא זה. קראו שוב את הקטע ונסו שוב.'); }
+}
+function stepDone(s) {
+  SFX.place(); tone && AC && tone(880, AC.currentTime + .08, .3, 'triangle', .1);
+  if (cur.step + 1 >= cur.q.steps.length) { solved(); return; }
+  feedback('good', `✓ שלב ${cur.step + 1} הושלם`, esc(s.ex || 'יפה! ממשיכים לשלב הבא.'));
+  busy = true;
+  setTimeout(() => { busy = false; cur.step++; renderStep(); $('#evstep').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 1300);
+}
+
+/* ---- OPEN (שאלת בגרות) ---- */
+const OPEN_MIN = 30;
 function buildOpen(body, q) {
-  body.appendChild(el('p', 'qtext', esc(q.text)));
-  const ta = el('textarea'); ta.id = 'ans'; ta.placeholder = 'כתבו כאן את התשובה...'; body.appendChild(ta);
+  body.appendChild(el('div', 'passage', esc(q.passage)));
+  body.appendChild(el('p', 'qtext', `<b>${esc(q.text)}</b>`));
+  const ta = el('textarea'); ta.id = 'ans'; ta.placeholder = 'ציינו… הציגו… צטטו… הסבירו…'; body.appendChild(ta);
   const wc = el('div', 'wc', ''); body.appendChild(wc);
-  const upd = () => { const n = words(ta.value); wc.textContent = `${n} מילים${n < q.minWords ? ` (מומלץ לפחות ${q.minWords})` : ' ✓'}`; };
+  const upd = () => { const n = words(ta.value); wc.textContent = `${n} מילים${n < OPEN_MIN ? ` (תשובה מלאה – לפחות ${OPEN_MIN})` : ' ✓'}`; };
   ta.addEventListener('input', upd); upd();
   const ck = el('ul', 'check'); ck.id = 'cklist'; body.appendChild(ck);
 }
-const norm = s => s.replace(/[֑-ׇ]/g, '').replace(/["'״׳`]/g, '').replace(/[־\-–]/g, ' ').replace(/\s+/g, ' ');
+const norm = s => s.replace(/[־\-–—]/g, ' ').replace(/[֑-ׇ]/g, '').replace(/["'״׳`„“”]/g, '').replace(/[.,:;!?()]/g, ' ').replace(/\s+/g, ' ').trim();
 const words = s => (s.trim().match(/\S+/g) || []).length;
+const STOPW = new Set(['עקרון', 'עיקרון', 'של', 'את', 'על', 'או', 'גם', 'עם', 'בין', 'כי', 'זה', 'זו', 'הוא', 'היא']);
 function gradeOpen(q, txt) {
-  const t = norm(txt);
-  const res = q.groups.map(g => g.re.some(r => t.includes(norm(r))));
-  const hit = res.filter(Boolean).length;
-  const reqOk = q.groups.every((g, k) => !g.required || res[k]);
-  return { res, pass: reqOk && hit >= q.minGroups && words(txt) >= q.minWords, longEnough: words(txt) >= q.minWords };
+  const t = ' ' + norm(txt) + ' ';
+  const term = norm(q.answer[0][1].split(/[–(]/)[0]);
+  const toks = term.split(' ').filter(w => w.length >= 2 && !STOPW.has(w));
+  const hit = toks.filter(w => t.includes(w) || (w.startsWith('ה') && w.length > 3 && t.includes(' ' + w.slice(1)))).length;
+  const termOk = !toks.length || hit >= Math.ceil(toks.length * .6);
+  const pw = norm(q.passage).split(' ');
+  let quoteOk = false;
+  for (let k = 0; k + 4 <= pw.length && !quoteOk; k++) if (t.includes(' ' + pw.slice(k, k + 4).join(' ') + ' ')) quoteOk = true;
+  const lenOk = words(txt) >= OPEN_MIN;
+  return { res: [termOk, quoteOk, lenOk], pass: termOk && quoteOk && lenOk };
+}
+const OPEN_LBL = ['ציון: שם המושג או העיקרון הנכון', 'ציטוט: משפט מתוך הקטע (לפחות 4 מילים רצופות ממנו)', `היקף: תשובה מלאה עם הצגה והסבר (לפחות ${OPEN_MIN} מילים)`];
+function modelHtml(q) {
+  let h = '<div class="model"><b>תשובה לדוגמה:</b>' + q.answer.map(([hd, t]) => `<div style="margin-top:6px"><b>${esc(hd)}:</b> ${esc(t)}</div>`).join('') + '</div>';
+  if (q.bad) h += `<div class="model" style="background:rgba(255,90,78,.08);border-color:rgba(255,90,78,.4)"><b>⚠️ טעות נפוצה:</b> ${esc(q.bad[0])}<br><small>${esc(q.bad[1] || '')}</small></div>`;
+  return h + '<div class="note">השוו את ההצגה ואת ההסבר שכתבתם לתשובה לדוגמה: האם הצגתם את כל מרכיבי ההגדרה? האם ההסבר מקשר בין הציטוט לרכיב מסוים בהגדרה?</div>';
 }
 
 /* ---- CHECK ---- */
@@ -997,15 +1141,14 @@ function check() {
   if (q.type === 'fill') {
     if (cur.slots.some(s => s == null)) { info('שבצו מילה בכל המקומות הריקים, ואז לחצו שוב.'); return; }
     let bad = 0;
-    cur.slots.forEach((w, k) => { const b = document.querySelector(`.blank[data-slot="${k}"]`); if (w === q.answers[k]) { b.classList.add('good'); b.classList.remove('next'); } else { bad++; b.classList.add('bad'); } });
+    cur.slots.forEach((ci, k) => { const b = document.querySelector(`.blank[data-slot="${k}"]`); if (cur.bank[ci] === q.answers[k]) { b.classList.add('good'); b.classList.remove('next'); } else { bad++; b.classList.add('bad'); } });
     if (!bad) { solved(); return; }
-    // מחזירים את המילים השגויות למחסן
-    setTimeout(() => { cur.slots.forEach((w, k) => { if (w !== q.answers[k]) cur.slots[k] = null; }); document.querySelectorAll('.blank.bad').forEach(b => b.classList.remove('bad')); refreshFill(); }, 900);
+    setTimeout(() => { cur.slots.forEach((ci, k) => { if (cur.bank[ci] !== q.answers[k]) cur.slots[k] = null; }); document.querySelectorAll('.blank.bad').forEach(b => b.classList.remove('bad')); refreshFill(); }, 900);
     wrong(`${bad === 1 ? 'מילה אחת לא במקום' : bad + ' מילים לא במקום'}. המילים הנכונות ננעלו בירוק – השלימו את השאר.`);
   }
   if (q.type === 'order') {
-    const items = [...document.querySelectorAll('.oitem')]; let bad = 0;
-    cur.ord.forEach((k, pos) => { if (k === pos) { cur.locked.add(pos); } else bad++; });
+    let bad = 0;
+    cur.ord.forEach((k, pos) => { if (k === pos) cur.locked.add(pos); else bad++; });
     renderOrder();
     if (!bad) { solved(); return; }
     document.querySelectorAll('.oitem:not(.locked)').forEach(li => li.classList.add('bad'));
@@ -1013,17 +1156,16 @@ function check() {
     wrong(`${bad} פריטים עדיין לא במקום. הפריטים הנכונים ננעלו בירוק.`);
   }
   if (q.type === 'open') {
-    const txt = $('#ans').value; cur.attempts++;
-    if (words(txt) < 4) { cur.attempts--; info('כתבו תשובה מלאה – לפחות משפט או שניים.'); return; }
+    const txt = $('#ans').value;
+    if (words(txt) < 4) { info('כתבו תשובה מלאה – לפחות כמה משפטים.'); return; }
+    cur.attempts++;
     const g = gradeOpen(q, txt);
     const ck = $('#cklist'); ck.innerHTML = '';
-    q.groups.forEach((gr, k) => ck.appendChild(el('li', g.res[k] ? 'ok' : 'no', `${g.res[k] ? '✓' : '✗'} ${esc(gr.label)}`)));
-    if (!g.longEnough) ck.appendChild(el('li', 'no', `✗ התשובה קצרה מדי – הרחיבו (לפחות ${q.minWords} מילים)`));
+    OPEN_LBL.forEach((l, k) => ck.appendChild(el('li', g.res[k] ? 'ok' : 'no', `${g.res[k] ? '✓' : '✗'} ${esc(l)}`)));
     if (g.pass) { solved(); return; }
     S.streak = 0; renderHUD(); SFX.fail(); failFx(cur.i); flash('rgba(255,60,40,.18)');
     $('#panel').classList.remove('shake'); void $('#panel').offsetWidth; $('#panel').classList.add('shake');
-    const need = q.minGroups < q.groups.length ? `צריך לפחות ${q.minGroups} מהרכיבים.` : 'צריך את כל הרכיבים.';
-    feedback('bad', '✍️ עוד לא מספיק', `ראו ברשימה מה חסר. ${need} שפרו את התשובה ובדקו שוב.` + (cur.attempts >= 2 ? `<div class="actions"><button class="btn ghost" id="btnModel">הצגת תשובה לדוגמה והמשך</button></div>` : ''));
+    feedback('bad', '✍️ עוד לא מספיק', 'ראו ברשימה מה חסר, שפרו את התשובה ובדקו שוב.' + (cur.attempts >= 2 ? `<div class="actions"><button class="btn ghost" id="btnModel">הצגת תשובה לדוגמה והמשך</button></div>` : ''));
     narrate('עוד לא מספיק. בדקו ברשימה מה חסר בתשובה.', false);
     const bm = $('#btnModel'); if (bm) bm.onclick = () => { cur.showedModel = true; solved(); };
   }
@@ -1057,36 +1199,62 @@ async function quake() {
   renderHUD(); save();
 }
 
+function hintText(q) {
+  const u = UNIT_T[q.unit];
+  if (q.kind === 'choice') return 'חפשו במקרה את המילים המרכזיות, ונסו להתאים אותן להגדרה של כל אפשרות.';
+  if (q.type === 'fill') return 'קראו את כל המשפט לפני שאתם משבצים: המילה צריכה להתאים גם בתוכן וגם בדקדוק.';
+  if (q.type === 'order') return q.years ? 'חשבו מה קרה לפני קום המדינה ומה אחריו.' : 'התחילו מהפריט שבטוח ראשון, ומהפריט שבטוח אחרון.';
+  if (q.type === 'event') return 'כל שלב נשען על הקודם: קודם מזהים את המושג, אחר כך מרכיבי ההגדרה שלו, ואז מחפשים בקטע משפט שמבטא אותם.';
+  if (q.type === 'open') return `המושג שייך ליחידה "${u}". מבנה התשובה: ציינו את המושג ← הציגו את ההגדרה ← צטטו משפט מהקטע ← הסבירו כיצד הציטוט מבטא רכיב בהגדרה.`;
+  return `נסו להיזכר בהגדרה מהיחידה "${u}".`;
+}
+function removeWrongOpt(container, correctSet, opts) {
+  const cand = opts.map((_, k) => k).filter(k => !correctSet.has(k) && !cur.removed.has(k) && !cur.wrongs.has(k));
+  if (cand.length <= 1 && opts.length - cur.removed.size - cur.wrongs.size <= 2) return false;
+  if (!cand.length) return false;
+  const k = cand[Math.random() * cand.length | 0]; cur.removed.add(k);
+  const b = container.querySelector(`.opt[data-k="${k}"]`); if (b) { b.classList.add('gone'); b.disabled = true; }
+  return true;
+}
 function useHint() {
   if (cur.solved || S.hints <= 0 || busy) return;
-  const q = cur.q;
-  let used = false, msg = '';
+  const q = cur.q; let msg = hintText(q);
   if (q.type === 'mc') {
-    const cand = q.options.map((_, k) => k).filter(k => k !== q.correct && !cur.removed.has(k) && !cur.wrongs.has(k));
-    if (cand.length > 1 || (cand.length === 1 && q.options.length - cur.removed.size - cur.wrongs.size > 2)) {
-      const k = cand[Math.random() * cand.length | 0]; cur.removed.add(k);
-      const b = document.querySelector(`.opt[data-k="${k}"]`); b.classList.add('gone'); b.disabled = true;
-      msg = 'לפיד הרמז העלים תשובה שגויה אחת. ' + q.hint; used = true;
-    } else { msg = q.hint; used = true; }
+    if (removeWrongOpt($('#panel'), new Set([q.correct]), q.options)) msg = 'לפיד הרמז העלים תשובה שגויה אחת. ' + msg;
   } else if (q.type === 'fill') {
-    const k = q.answers.findIndex((a, k) => cur.slots[k] !== a);
-    if (k >= 0) {
-      const other = cur.slots.indexOf(q.answers[k]); if (other >= 0) cur.slots[other] = null;
-      cur.slots[k] = q.answers[k];
-      const b = document.querySelector(`.blank[data-slot="${k}"]`); b.classList.add('good'); b.innerHTML = esc(q.answers[k]);
-      refreshFill(); msg = 'לפיד הרמז שיבץ מילה אחת נכונה. ' + q.hint; used = true;
-    }
+    const k = q.answers.findIndex((a, k) => slotWord(k) !== a);
+    if (k < 0) return;
+    let ci = cur.bank.findIndex((w, i) => w === q.answers[k] && !cur.slots.includes(i));
+    if (ci < 0) { ci = cur.bank.findIndex(w => w === q.answers[k]); const other = cur.slots.indexOf(ci); if (other >= 0) cur.slots[other] = null; }
+    cur.slots[k] = ci;
+    const b = document.querySelector(`.blank[data-slot="${k}"]`); b.classList.add('good'); b.innerHTML = esc(q.answers[k]);
+    refreshFill(); msg = 'לפיד הרמז שיבץ מילה אחת נכונה. ' + msg;
   } else if (q.type === 'order') {
     const pos = cur.ord.findIndex((k, p) => k !== p);
-    if (pos >= 0) { const from = cur.ord.indexOf(pos); [cur.ord[pos], cur.ord[from]] = [cur.ord[from], cur.ord[pos]]; cur.locked.add(pos); renderOrder(); msg = 'לפיד הרמז הציב פריט אחד במקומו. ' + q.hint; used = true; }
-  } else { msg = q.hint; used = true; }
-  if (!used) return;
+    if (pos < 0) return;
+    const from = cur.ord.indexOf(pos); [cur.ord[pos], cur.ord[from]] = [cur.ord[from], cur.ord[pos]]; cur.locked.add(pos); renderOrder();
+    msg = 'לפיד הרמז הציב פריט אחד במקומו. ' + msg;
+  } else if (q.type === 'event') {
+    const s = q.steps[cur.step];
+    if (s.k === 'parts') {
+      const k = s.a.find(k => !cur.sel.has(k));
+      if (k != null) { const b = document.querySelector(`#evstep .opt[data-k="${k}"]`); cur.sel.add(k); b.classList.add('sel'); b.querySelector('.k').textContent = '☑'; msg = 'לפיד הרמז סימן מרכיב נכון אחד. ' + msg; }
+    } else if (removeWrongOpt($('#evstep'), new Set([s.a]), s.o)) msg = 'לפיד הרמז העלים תשובה שגויה אחת בשלב הזה. ' + msg;
+  }
   S.hints--; S.hintsUsed++; cur.hintsUsed++;
   SFX.hint(); bumpStat('#hints');
   $('#btnHint').innerHTML = `🕯️ רמז (${S.hints})`; $('#btnHint').disabled = S.hints <= 0;
   feedback('info', '🕯️ רמז', esc(msg));
-  narrate(q.hint, false);
+  narrate(hintText(q), false);
   renderHUD(); save();
+}
+
+function explainOf(q) {
+  if (q.type === 'fill') return 'ההגדרה המלאה: ' + filledText(q);
+  if (q.type === 'order') return orderText(q);
+  if (q.type === 'event') { const L = q.steps[q.steps.length - 1]; return [q.explain, L && L.ex].filter(Boolean).join(' '); }
+  if (q.type === 'open') return 'כך נראית תשובה מלאה:';
+  return q.explain || '';
 }
 
 async function solved() {
@@ -1102,11 +1270,11 @@ async function solved() {
   S.score += pts; S.done[i] = true;
   flyPoints(pts); bumpStat('#score');
   SFX.success(); successFx(i); flash('rgba(255,210,110,.22)');
-  // הישגים
   if (i === 0) unlock('first');
   if (S.streak >= 3) unlock('streak3');
   if (S.streak >= 5) unlock('streak5');
   if (q.type === 'order' && first) unlock('order');
+  if (q.type === 'event' && first) unlock('event');
   if (q.type === 'open' && first) unlock('open');
   if (S.done.filter(Boolean).length >= 6) unlock('halfway');
   if (first && (S.streak === 3 || S.streak === 6 || S.streak === 9) && S.hints < 5) { S.hints++; setTimeout(() => toast('🕯️', 'הרווחתם לפיד רמז!', 'פרס על רצף של ' + S.streak + ' תשובות'), 900); }
@@ -1114,14 +1282,14 @@ async function solved() {
   const praise = ['נכון! הדלת נפתחת.', 'מצוין! האבן זזה.', 'כל הכבוד! המשיכו פנימה.', 'בול! המקדש מכיר בתשובה שלכם.'];
   const say = praise[Math.random() * praise.length | 0];
   narrate(say, false);
-  let html = `<span class="gain"><bdi dir="ltr">+${pts}</bdi> נקודות</span>${first && mult() > 1 ? ` (רצף ×${mult()})` : ''}<br>${esc(q.explain)} <button class="minibtn" id="btnExpl">🔊 הקראה</button>`;
-  if (q.type === 'open') html += `<div class="model"><b>תשובה לדוגמה:</b><br>${esc(q.model)}</div>`;
+  const ex = explainOf(q);
+  let html = `<span class="gain"><bdi dir="ltr">+${pts}</bdi> נקודות</span>${first && mult() > 1 ? ` (רצף ×${mult()})` : ''}<br>${esc(ex)}${ex && q.type !== 'open' ? ' <button class="minibtn" id="btnExpl">🔊 הקראה</button>' : ''}`;
+  if (q.type === 'open') html += modelHtml(q);
   feedback('good', '✨ ' + say, html);
-  $('#btnExpl').onclick = () => narrate(q.explain, false);
+  const be = $('#btnExpl'); if (be) be.onclick = () => narrate(ex, false);
   ['#btnCheck', '#btnHint'].forEach(s => { const b = $(s); if (b) b.remove(); });
   const nb = el('button', 'btn primary', i + 1 < N ? '🚪 פתחו את הדלת והמשיכו' : '👑 אל האוצר!');
   nb.onclick = () => next(); $('#acts').appendChild(nb);
-  nb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   S.station = i + 1; save();
   busy = false;
 }
@@ -1220,7 +1388,8 @@ setMuted(muted);
 
 let saved = null;
 try { saved = JSON.parse(localStorage.getItem(LS_STATE) || 'null'); } catch (e) {}
-if (saved && saved.station > 0 && saved.station < N) $('#btnContinue').style.display = '';
+if (saved && saved.ids && saved.station > 0 && saved.station < N) $('#btnContinue').style.display = '';
+$('#poolInfo').textContent = `בכל משחק 12 שאלות אחרות, מתוך מאגר של ${POOL.items.length} שאלות מ־${POOL.units.length} יחידות הלימוד.`;
 
 initScene();
 requestAnimationFrame(loop);
@@ -1231,8 +1400,8 @@ setTimeout(() => prefetch(INTRO), 300);
 
 async function begin(resume) {
   initAudio();
-  if (resume && saved) { S = Object.assign(fresh(), saved); S.t0 = Date.now() - (saved.elapsed || 0); }
-  else S = fresh();
+  if (resume && saved && saved.ids && saved.ids.length === N && loadGame(saved.ids)) { S = Object.assign(fresh(), saved); S.t0 = Date.now() - (saved.elapsed || 0); }
+  else { resume = false; S = fresh(); S.ids = pickGame(); loadGame(S.ids); save(); }
   $('#intro').style.transition = 'opacity .8s'; $('#intro').style.opacity = '0';
   setTimeout(() => $('#intro').style.display = 'none', 800);
   $('#hud').style.display = 'block'; renderHUD();
