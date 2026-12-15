@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120b06">
+<meta name="description" content="מקדש הבגרות האבוד – חדר בריחה תלת־ממדי לתרגול אזרחות לקראת הבגרות, שכבת יב">
+<title>מקדש הבגרות האבוד – אזרחות יב</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23231509'/%3E%3Cpath d='M32 10 L52 54 H12 Z' fill='none' stroke='%23e8b64c' stroke-width='5'/%3E%3Ccircle cx='32' cy='38' r='6' fill='%23e8b64c'/%3E%3C/svg%3E">
+<style>
+:root{
+  --gold:#e8b64c; --gold2:#ffd97a; --ember:#ff8a3c; --ink:#f6ead1; --ink2:#cdbb98;
+  --stone:#1d140d; --stone2:#2b1e14; --line:rgba(232,182,76,.35);
+  --ok:#5fd08a; --bad:#ff5a4e;
+  --font: "Segoe UI","Rubik","Assistant","Arial Hebrew",Arial,sans-serif;
+  --display: "Frank Ruehl CLM","Frank Ruhl Libre","David","Times New Roman",serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b0704;color:var(--ink);font-family:var(--font);overflow:hidden}
+button{font-family:inherit}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#nogl{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 30%,#4a2c14 0%,#1a0f07 55%,#080503 100%);display:none}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s ease;z-index:30}
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55) 100%)}
+
+/* ---------- HUD ---------- */
+#hud{position:fixed;top:0;left:0;right:0;z-index:10;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:none;
+  background:linear-gradient(to bottom,rgba(10,6,3,.85),rgba(10,6,3,0));}
+#hud .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.stat{display:flex;align-items:center;gap:6px;background:rgba(30,20,12,.75);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-weight:700;font-size:15px;backdrop-filter:blur(6px)}
+.stat .v{font-variant-numeric:tabular-nums;min-width:2ch;text-align:center}
+#score .v{color:var(--gold2)}
+#streak.hot{border-color:var(--ember);box-shadow:0 0 14px rgba(255,138,60,.55)}
+#streak .mult{color:var(--ember);font-size:13px}
+.hearts span{font-size:17px;transition:transform .3s,filter .3s}
+.hearts span.lost{filter:grayscale(1) brightness(.4);transform:scale(.8)}
+.spacer{flex:1}
+.iconbtn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:rgba(30,20,12,.8);color:var(--ink);font-size:19px;cursor:pointer;display:grid;place-items:center;transition:transform .15s,background .2s}
+.iconbtn:hover{background:rgba(70,45,20,.9);transform:translateY(-1px)}
+.iconbtn:active{transform:scale(.94)}
+#progress{margin-top:8px;display:flex;gap:4px;direction:rtl}
+#progress i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.1);border:1px solid rgba(232,182,76,.18);position:relative;overflow:hidden;transition:background .5s}
+#progress i.done{background:linear-gradient(90deg,#b8862e,var(--gold2));box-shadow:0 0 8px rgba(255,217,122,.6)}
+#progress i.cur{background:rgba(255,138,60,.35);animation:pulse 1.6s infinite}
+#stationLabel{font-size:13px;color:var(--ink2);margin-top:5px}
+@keyframes pulse{50%{background:rgba(255,138,60,.75)}}
+
+/* ---------- Station panel ---------- */
+#panel{position:fixed;z-index:12;right:16px;top:118px;width:min(480px,calc(100vw - 32px));max-height:calc(100vh - 140px);overflow:auto;
+  background:linear-gradient(160deg,rgba(43,30,20,.94),rgba(22,15,9,.96));border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 20px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,230,170,.12);padding:18px 18px 16px;display:none;
+  transform-origin:top right;overscroll-behavior:contain}
+#panel.show{display:block;animation:panelIn .6s cubic-bezier(.2,.9,.25,1.15)}
+@keyframes panelIn{from{opacity:0;transform:translateY(18px) scale(.96) rotateX(8deg)}to{opacity:1;transform:none}}
+#panel.shake{animation:shake .5s}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.ptop{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.badge{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(232,182,76,.15);color:var(--gold2);border:1px solid var(--line)}
+.lvl{font-size:12px;color:var(--ink2)}
+.ptitle{font-family:var(--display);font-size:22px;color:var(--gold2);margin:4px 0 8px;line-height:1.25}
+.task{display:flex;gap:8px;align-items:flex-start;background:rgba(255,138,60,.1);border:1px dashed rgba(255,138,60,.5);border-radius:12px;padding:9px 11px;font-size:14.5px;line-height:1.5;margin-bottom:12px}
+.task b{color:var(--ember);white-space:nowrap}
+.qtext{font-size:17px;line-height:1.65;margin:0 0 14px;white-space:pre-line}
+.opts{display:grid;gap:9px}
+.opt{display:flex;align-items:center;gap:10px;width:100%;text-align:right;padding:12px 14px;border-radius:12px;border:1px solid rgba(232,182,76,.3);
+  background:rgba(255,255,255,.04);color:var(--ink);font-size:16px;cursor:pointer;transition:transform .15s,background .2s,border-color .2s,opacity .3s}
+.opt:hover:not(:disabled){background:rgba(232,182,76,.12);border-color:var(--gold);transform:translateX(-3px)}
+.opt .k{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(232,182,76,.18);color:var(--gold2);font-weight:800;font-size:14px}
+.opt.wrong{border-color:var(--bad);background:rgba(255,90,78,.14);opacity:.6;text-decoration:line-through}
+.opt.right{border-color:var(--ok);background:rgba(95,208,138,.18);box-shadow:0 0 18px rgba(95,208,138,.35)}
+.opt.gone{opacity:.25;filter:blur(.5px)}
+.opt:disabled{cursor:default}
+
+/* fill */
+.sentence{font-size:17px;line-height:2.3;margin-bottom:14px}
+.blank{display:inline-flex;align-items:center;justify-content:center;min-width:84px;height:36px;padding:0 10px;margin:0 3px;border-radius:9px;vertical-align:middle;
+  border:2px dashed rgba(232,182,76,.55);background:rgba(0,0,0,.25);color:var(--gold2);font-weight:700;cursor:pointer;transition:all .2s;line-height:1}
+.blank.next{border-color:var(--ember);box-shadow:0 0 0 3px rgba(255,138,60,.2);animation:pulse2 1.4s infinite}
+@keyframes pulse2{50%{box-shadow:0 0 0 6px rgba(255,138,60,.08)}}
+.blank.filled{border-style:solid;background:rgba(232,182,76,.14)}
+.blank.bad{border-color:var(--bad);background:rgba(255,90,78,.18);animation:shake .45s}
+.blank.good{border-color:var(--ok);background:rgba(95,208,138,.18);cursor:default}
+.bank{display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid rgba(232,182,76,.15)}
+.bank .lbl{width:100%;font-size:12.5px;color:var(--ink2)}
+.chip{padding:8px 14px;border-radius:10px;border:1px solid rgba(232,182,76,.45);background:linear-gradient(180deg,#5a3d1f,#3a2611);color:var(--ink);font-size:16px;font-weight:600;cursor:pointer;transition:transform .15s,opacity .2s}
+.chip:hover{transform:translateY(-2px)}
+.chip.used{opacity:.18;pointer-events:none}
+
+/* order */
+.olist{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:8px}
+.oitem{display:flex;align-items:center;gap:8px;padding:10px 10px;border-radius:12px;border:1px solid rgba(232,182,76,.32);background:rgba(255,255,255,.05);
+  font-size:15.5px;touch-action:none;user-select:none;cursor:grab;transition:background .2s,border-color .2s,box-shadow .2s}
+.oitem .num{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(232,182,76,.2);color:var(--gold2);font-weight:800;font-size:13px}
+.oitem .txt{flex:1}
+.oitem .arr{display:flex;gap:4px}
+.oitem .arr button{width:34px;height:34px;border-radius:9px;border:1px solid rgba(232,182,76,.3);background:rgba(0,0,0,.25);color:var(--ink);cursor:pointer;font-size:15px}
+.oitem.dragging{opacity:.9;box-shadow:0 10px 30px rgba(0,0,0,.6);border-color:var(--gold);background:rgba(90,60,25,.95);position:relative;z-index:5}
+.oitem.good{border-color:var(--ok);background:rgba(95,208,138,.15)}
+.oitem.bad{border-color:var(--bad);background:rgba(255,90,78,.12)}
+.oitem.locked{cursor:default}
+
+/* open */
+textarea{width:100%;min-height:150px;resize:vertical;border-radius:12px;border:1px solid rgba(232,182,76,.4);background:rgba(0,0,0,.3);color:var(--ink);
+  font:16px/1.6 var(--font);padding:12px;direction:rtl}
+textarea:focus{outline:2px solid rgba(255,138,60,.6)}
+.wc{font-size:12.5px;color:var(--ink2);margin-top:4px}
+.check{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px;font-size:14.5px}
+.check li{padding:7px 10px;border-radius:9px;background:rgba(255,255,255,.04)}
+.check li.ok{color:var(--ok)} .check li.no{color:#ffb0a8}
+.model{margin-top:10px;padding:12px;border-radius:12px;background:rgba(95,208,138,.08);border:1px solid rgba(95,208,138,.35);font-size:15px;line-height:1.65}
+
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.btn{padding:12px 20px;border-radius:12px;border:none;font-size:16px;font-weight:800;cursor:pointer;transition:transform .15s,box-shadow .2s,filter .2s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(180deg,var(--gold2),#c58a2a);color:#2a1606;box-shadow:0 6px 18px rgba(232,182,76,.35)}
+.btn.primary:hover{filter:brightness(1.08);box-shadow:0 8px 26px rgba(232,182,76,.5)}
+.btn.ghost{background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line)}
+.btn.hint{background:rgba(255,138,60,.14);color:#ffc79d;border:1px solid rgba(255,138,60,.45)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.feedback{margin-top:12px;border-radius:12px;padding:12px 14px;font-size:15.5px;line-height:1.6;display:none}
+.feedback.show{display:block;animation:panelIn .45s ease}
+.feedback.good{background:rgba(95,208,138,.12);border:1px solid rgba(95,208,138,.45)}
+.feedback.bad{background:rgba(255,90,78,.1);border:1px solid rgba(255,90,78,.45)}
+.feedback.info{background:rgba(255,138,60,.1);border:1px solid rgba(255,138,60,.4)}
+.feedback .fh{font-weight:800;font-size:17px;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+.minibtn{border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ink);border-radius:8px;padding:2px 8px;cursor:pointer;font-size:13px}
+.gain{font-weight:800;color:var(--gold2)}
+
+/* ---------- Intro / End / Modal ---------- */
+.screen{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px;
+  background:radial-gradient(ellipse at 50% 40%,rgba(30,18,8,.25),rgba(5,3,1,.82) 75%)}
+.card{width:min(620px,100%);max-height:calc(100vh - 40px);overflow:auto;text-align:center;padding:30px 26px;border-radius:22px;
+  background:linear-gradient(170deg,rgba(45,31,19,.9),rgba(15,10,6,.94));border:1px solid var(--line);box-shadow:0 30px 90px rgba(0,0,0,.7)}
+.kicker{letter-spacing:.18em;color:var(--ember);font-size:13px;font-weight:700}
+h1.title{font-family:var(--display);font-size:clamp(34px,7vw,58px);margin:6px 0 4px;line-height:1.05;
+  background:linear-gradient(180deg,#fff3c4 0%,var(--gold2) 35%,#b97a1f 70%,#6e430f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 rgba(0,0,0,.6)) drop-shadow(0 0 22px rgba(255,170,60,.35))}
+.sub{color:var(--ink2);font-size:16.5px;line-height:1.6;margin:8px 0 18px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:9px;margin:0 0 20px;text-align:right}
+.rule{background:rgba(0,0,0,.28);border:1px solid rgba(232,182,76,.2);border-radius:12px;padding:10px;font-size:13.5px;line-height:1.45}
+.rule b{display:block;color:var(--gold2);font-size:15px;margin-bottom:2px}
+.credit{margin-top:18px;font-size:14px;color:var(--ink2)}
+.credit b{color:var(--gold2)}
+.privacy{font-size:12px;color:#9c8a6b;margin-top:8px;line-height:1.5}
+.reveal > *{opacity:0;transform:translateY(14px);animation:rise .8s forwards}
+.reveal > *:nth-child(1){animation-delay:.1s}.reveal > *:nth-child(2){animation-delay:.35s}.reveal > *:nth-child(3){animation-delay:.6s}
+.reveal > *:nth-child(4){animation-delay:.85s}.reveal > *:nth-child(5){animation-delay:1.05s}.reveal > *:nth-child(6){animation-delay:1.2s}.reveal > *:nth-child(7){animation-delay:1.35s}
+@keyframes rise{to{opacity:1;transform:none}}
+.bigbtn{font-size:20px;padding:15px 34px;border-radius:14px}
+.row-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+#settings .card{text-align:right}
+label{display:block;font-weight:700;margin:12px 0 6px}
+input[type=password],input[type=text],select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(232,182,76,.4);background:rgba(0,0,0,.35);color:var(--ink);font-size:15px;direction:ltr;text-align:left}
+select{direction:rtl;text-align:right}
+.note{font-size:13px;color:var(--ink2);line-height:1.55;margin-top:6px}
+.status{font-size:13.5px;margin-top:8px;min-height:20px}
+
+/* end */
+.stars{font-size:46px;letter-spacing:6px;margin:6px 0}
+.stars span{display:inline-block;opacity:0;transform:scale(.2) rotate(-40deg);animation:pop .6s forwards}
+.stars span.dim{filter:grayscale(1) brightness(.35)}
+@keyframes pop{to{opacity:1;transform:none}}
+.rank{font-family:var(--display);font-size:30px;color:var(--gold2);margin:4px 0}
+.endgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:14px 0}
+.endgrid div{background:rgba(0,0,0,.28);border-radius:12px;padding:10px;border:1px solid rgba(232,182,76,.2)}
+.endgrid b{display:block;font-size:24px;color:var(--gold2)}
+.ach{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;text-align:right;margin:10px 0}
+.ach div{padding:9px 10px;border-radius:11px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);font-size:13px;line-height:1.35}
+.ach div.on{border-color:var(--gold);background:rgba(232,182,76,.12)}
+.ach div:not(.on){opacity:.45}
+.ach b{display:block;font-size:14.5px}
+table.board{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+table.board td,table.board th{padding:6px;border-bottom:1px solid rgba(232,182,76,.15)}
+table.board tr.me{background:rgba(232,182,76,.15)}
+h3{color:var(--gold2);margin:16px 0 4px;font-size:17px}
+
+/* toasts */
+#toasts{position:fixed;z-index:50;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 92px);display:grid;gap:8px;pointer-events:none;width:min(360px,90vw)}
+.toast{background:linear-gradient(180deg,rgba(70,48,22,.96),rgba(35,23,11,.96));border:1px solid var(--gold);border-radius:14px;padding:10px 14px;
+  box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 22px rgba(232,182,76,.3);display:flex;gap:10px;align-items:center;animation:toastIn .5s cubic-bezier(.2,1.3,.4,1),toastOut .5s 3.3s forwards}
+.toast .ic{font-size:26px}.toast b{color:var(--gold2);display:block}.toast small{color:var(--ink2)}
+@keyframes toastIn{from{opacity:0;transform:translateY(-20px) scale(.9)}}
+@keyframes toastOut{to{opacity:0;transform:translateY(-10px)}}
+#pointsFly{direction:ltr;position:fixed;z-index:45;pointer-events:none;font-weight:900;font-size:34px;color:var(--gold2);text-shadow:0 0 18px rgba(255,190,80,.8),0 3px 0 #5a3505;left:50%;top:45%;transform:translate(-50%,-50%);opacity:0}
+#pointsFly.go{animation:fly 1.6s ease-out}
+@keyframes fly{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-170%) scale(1)}}
+
+#speaking{position:fixed;z-index:11;left:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);display:none;align-items:center;gap:8px;background:rgba(20,13,7,.85);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px}
+#speaking.on{display:flex}
+#speaking i{display:inline-block;width:3px;height:14px;background:var(--gold);border-radius:2px;animation:eq .8s infinite}
+#speaking i:nth-child(2){animation-delay:.15s}#speaking i:nth-child(3){animation-delay:.3s}
+@keyframes eq{50%{transform:scaleY(.3)}}
+
+@media (max-width:760px){
+  #panel{right:8px;left:8px;width:auto;top:auto;bottom:calc(env(safe-area-inset-bottom) + 8px);max-height:58vh;border-radius:18px 18px 14px 14px;padding:14px 14px 12px;transform-origin:bottom center}
+  .ptitle{font-size:19px}.qtext,.sentence{font-size:16px}
+  .stat{padding:4px 9px;font-size:14px}
+  .iconbtn{width:38px;height:38px;font-size:17px}
+  #hud .row{gap:6px}
+  #speaking{bottom:auto;top:calc(env(safe-area-inset-top) + 92px)}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="nogl"></div>
+<div id="vignette"></div>
+<div id="flash"></div>
+<div id="pointsFly"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="speaking"><i></i><i></i><i></i><span>קריינות</span></div>
+
+<!-- HUD -->
+<header id="hud">
+  <div class="row">
+    <div class="stat" id="score" title="נקודות">🏆 <span class="v">0</span></div>
+    <div class="stat" id="streak" title="רצף הצלחות">🔥 <span class="v">0</span> <span class="mult"></span></div>
+    <div class="stat hearts" id="lives" title="לבבות"></div>
+    <div class="stat" id="hints" title="לפידי רמז">🕯️ <span class="v">3</span></div>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="btnReplay" title="השמעה חוזרת של ההדרכה" aria-label="השמעה חוזרת">🔊</button>
+    <button class="iconbtn" id="btnMute" title="השתקת צלילים" aria-label="השתקה">🎵</button>
+    <button class="iconbtn" id="btnSettings" title="הגדרות קריינות" aria-label="הגדרות">⚙️</button>
+  </div>
+  <div id="progress"></div>
+  <div id="stationLabel"></div>
+</header>
+
+<!-- Station panel -->
+<section id="panel" aria-live="polite"></section>
+
+<!-- Intro -->
+<div class="screen" id="intro">
+  <div class="card reveal">
+    <div class="kicker">אזרחות · שכבת יב · הכנה לבגרות</div>
+    <h1 class="title">מקדש הבגרות האבוד</h1>
+    <p class="sub">שתים עשרה דלתות אבן חוסמות את הדרך אל האוצר.<br>כל דלת נפתחת רק למי שעונה נכון על השאלה החקוקה בה.</p>
+    <div class="rules">
+      <div class="rule"><b>🏆 נקודות</b>שאלות קשות שוות יותר. ניסיון ראשון = מלוא הנקודות.</div>
+      <div class="rule"><b>🔥 רצף</b>3 תשובות ברצף ×1.5, ו־5 ברצף ×2.</div>
+      <div class="rule"><b>❤️ 3 לבבות</b>טעות מורידה לב. בלי לבבות – המקדש רועד.</div>
+      <div class="rule"><b>🕯️ לפידי רמז</b>3 בהתחלה, ועוד לפיד על כל רצף של 3.</div>
+    </div>
+    <div class="row-btns">
+      <button class="btn primary bigbtn" id="btnStart">⛏️ היכנסו למקדש</button>
+      <button class="btn ghost bigbtn" id="btnContinue" style="display:none">המשיכו מהמקום שעצרתם</button>
+    </div>
+    <div class="row-btns" style="margin-top:12px">
+      <button class="btn ghost" id="btnSettings2">🎙️ קריינות Gemini (רשות)</button>
+    </div>
+    <div class="credit">נוצר על ידי <b>אורן בכר</b></div>
+    <div class="privacy">המשחק לא אוסף שום מידע. הניקוד וההתקדמות נשמרים רק בדפדפן שלכם.</div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="screen" id="settings" style="display:none">
+  <div class="card">
+    <h2 style="margin:0 0 4px;color:var(--gold2);font-family:var(--display)">🎙️ הגדרות קריינות</h2>
+    <p class="note">כדי לשמוע קריינות איכותית בעברית, הזינו מפתח API של Gemini (אפשר לקבל אותו בחינם ב־Google AI Studio). המפתח נשמר <b>רק בדפדפן שלכם</b> (localStorage). הוא לא נמצא בקוד ולא נשלח לשום מקום, חוץ מאשר ל־Google לצורך יצירת הקול. בלי מפתח, המשחק משתמש בקול המובנה של הדפדפן.</p>
+    <label for="apiKey">מפתח Gemini API</label>
+    <input type="password" id="apiKey" placeholder="AIza..." autocomplete="off" spellcheck="false">
+    <label for="voice">קול הקריין</label>
+    <select id="voice">
+      <option value="Charon">Charon – עמוק ורגוע</option>
+      <option value="Kore">Kore – ברור ויציב</option>
+      <option value="Fenrir">Fenrir – נלהב</option>
+      <option value="Aoede">Aoede – קליל</option>
+      <option value="Puck">Puck – שמח</option>
+    </select>
+    <div class="status" id="ttsStatus"></div>
+    <div class="actions">
+      <button class="btn primary" id="btnSaveKey">שמירה ובדיקה</button>
+      <button class="btn ghost" id="btnClearKey">מחיקת המפתח</button>
+      <button class="btn ghost" id="btnCloseSettings">סגירה</button>
+    </div>
+  </div>
+</div>
+
+<!-- End -->
+<div class="screen" id="end" style="display:none">
+  <div class="card" id="endCard"></div>
+</div>
+
+<script src="questions.js"></script>
+<script type="module">
+import * as THREE from './three.module.min.js';
+
+/* =====================================================================
+   DATA / STATE
+   ===================================================================== */
+const Q = window.QUESTIONS;
+const N = Q.length;
+const CREDIT = 'אורן בכר';
+const LS_STATE = 'temple-civics-12-state-v1';
+const LS_BOARD = 'temple-civics-12-board-v1';
+const LS_KEY = 'temple-civics-gemini-key';
+const LS_VOICE = 'temple-civics-gemini-voice';
+const LS_MUTE = 'temple-civics-mute';
+const BASE = [100, 120, 150, 200];          // לפי רמת קושי 1..4
+const HEB = ['א','ב','ג','ד','ה','ו','ז','ח','ט','י','יא','יב','יג','יד'];
+const LEVEL_NAME = ['', 'קל', 'בינוני', 'קשה', 'אתגר'];
+const TYPE_NAME = { mc: 'שאלת בחירה', fill: 'השלמה', order: 'סידור', open: 'שאלה פתוחה' };
+
+const ACH = [
+  { id: 'first', ic: '🚪', name: 'צעד ראשון', desc: 'פתחתם את הדלת הראשונה' },
+  { id: 'streak3', ic: '🔥', name: 'רצף לוהט', desc: '3 תשובות נכונות ברצף, בניסיון ראשון' },
+  { id: 'streak5', ic: '⚡', name: 'בלתי ניתנים לעצירה', desc: '5 תשובות נכונות ברצף' },
+  { id: 'order', ic: '📜', name: 'מסע בזמן', desc: 'פתרתם שאלת סידור בניסיון ראשון' },
+  { id: 'open', ic: '✍️', name: 'כותבי בגרות', desc: 'עברתם שאלה פתוחה בניסיון ראשון' },
+  { id: 'halfway', ic: '🗺️', name: 'חצי הדרך', desc: 'עברתם 6 דלתות' },
+  { id: 'nohint', ic: '🌑', name: 'בחושך מוחלט', desc: 'סיימתם בלי להשתמש ברמז' },
+  { id: 'heart', ic: '💖', name: 'לב של אריה', desc: 'סיימתם בלי לאבד אף לב' },
+  { id: 'finish', ic: '👑', name: 'שומרי המקדש', desc: 'הגעתם אל האוצר' }
+];
+
+const fresh = () => ({
+  station: 0, score: 0, lives: 3, hints: 3, streak: 0, bestStreak: 0,
+  livesLost: 0, hintsUsed: 0, firstTry: 0, quakes: 0, ach: [], done: [], t0: Date.now(), elapsed: 0
+});
+let S = fresh();
+let cur = null;           // מצב תחנה נוכחית
+let busy = false;         // אנימציית מעבר
+
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const save = () => { try { S.elapsed = Date.now() - S.t0; localStorage.setItem(LS_STATE, JSON.stringify(S)); } catch (e) {} };
+
+/* =====================================================================
+   AUDIO – SFX (WebAudio synth, בלי קבצים חיצוניים)
+   ===================================================================== */
+let AC = null, master = null, sfxBus = null, ambBus = null, muted = localStorage.getItem(LS_MUTE) === '1';
+function initAudio() {
+  if (AC) { AC.resume(); return; }
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  master = AC.createGain(); master.gain.value = muted ? 0 : 1; master.connect(AC.destination);
+  sfxBus = AC.createGain(); sfxBus.gain.value = .8; sfxBus.connect(master);
+  ambBus = AC.createGain(); ambBus.gain.value = 0; ambBus.connect(master);
+  // אווירת מקדש: רעש חום מסונן + צליל עמוק פועם
+  const nb = noiseBuffer(4, 'brown');
+  const src = AC.createBufferSource(); src.buffer = nb; src.loop = true;
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
+  const g = AC.createGain(); g.gain.value = .35;
+  src.connect(lp).connect(g).connect(ambBus); src.start();
+  [55, 82.4, 110.5].forEach((f, i) => {
+    const o = AC.createOscillator(); o.type = i === 2 ? 'triangle' : 'sine'; o.frequency.value = f;
+    const og = AC.createGain(); og.gain.value = i === 2 ? .025 : .06;
+    const lfo = AC.createOscillator(); lfo.frequency.value = .07 + i * .05;
+    const lg = AC.createGain(); lg.gain.value = og.gain.value * .7; lfo.connect(lg).connect(og.gain); lfo.start();
+    o.connect(og).connect(ambBus); o.start();
+  });
+  // פצפוץ לפידים
+  const cr = AC.createBufferSource(); cr.buffer = crackleBuffer(); cr.loop = true;
+  const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800;
+  const cg = AC.createGain(); cg.gain.value = .12; cr.connect(hp).connect(cg).connect(ambBus); cr.start();
+  ambBus.gain.linearRampToValueAtTime(.55, AC.currentTime + 4);
+}
+function noiseBuffer(sec, kind) {
+  const b = AC.createBuffer(1, AC.sampleRate * sec, AC.sampleRate), d = b.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < d.length; i++) {
+    const w = Math.random() * 2 - 1;
+    if (kind === 'brown') { last = (last + .02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w;
+  }
+  return b;
+}
+function crackleBuffer() {
+  const b = AC.createBuffer(1, AC.sampleRate * 3, AC.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() < .0009 ? (Math.random() * 2 - 1) : d[i] * 0;
+  for (let i = 1; i < d.length; i++) d[i] += d[i - 1] * .6;
+  return b;
+}
+function tone(f, t0, dur, type = 'sine', vol = .2, f2 = null) {
+  if (!AC) return;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + .015); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  o.connect(g).connect(sfxBus); o.start(t0); o.stop(t0 + dur + .05);
+}
+function noiseHit(t0, dur, freq, vol, type = 'lowpass') {
+  if (!AC) return;
+  const s = AC.createBufferSource(); s.buffer = noiseBuffer(Math.max(dur, .1), 'white');
+  const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+  s.connect(f).connect(g).connect(sfxBus); s.start(t0);
+}
+const SFX = {
+  click() { if (AC) tone(900, AC.currentTime, .06, 'triangle', .08); },
+  place() { if (AC) { tone(520, AC.currentTime, .09, 'triangle', .12); tone(780, AC.currentTime + .05, .1, 'triangle', .08); } },
+  success() { if (!AC) return; const t = AC.currentTime; [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { tone(f, t + i * .09, .55, 'triangle', .16); tone(f * 2, t + i * .09, .3, 'sine', .04); }); },
+  fail() { if (!AC) return; const t = AC.currentTime; tone(150, t, .5, 'sawtooth', .12, 60); noiseHit(t, .45, 220, .5); },
+  rumble(d = 2.4) { if (!AC) return; const t = AC.currentTime; noiseHit(t, d, 140, .9); noiseHit(t + .1, d * .8, 600, .12, 'bandpass'); tone(48, t, d, 'sine', .25, 38); },
+  quake() { if (!AC) return; const t = AC.currentTime; noiseHit(t, 2.2, 90, 1.2); tone(40, t, 2, 'sawtooth', .15, 30); },
+  hint() { if (!AC) return; const t = AC.currentTime; tone(880, t, .4, 'sine', .1, 1320); tone(1320, t + .12, .5, 'sine', .06); },
+  ach() { if (!AC) return; const t = AC.currentTime; [784, 988, 1175, 1568].forEach((f, i) => tone(f, t + i * .07, .4, 'square', .05)); },
+  fanfare() { if (!AC) return; const t = AC.currentTime; [[523, 0], [659, .18], [784, .36], [1047, .54], [784, .8], [1047, 1]].forEach(([f, d]) => { tone(f, t + d, .7, 'sawtooth', .07); tone(f / 2, t + d, .7, 'triangle', .1); }); }
+};
+function setMuted(m) {
+  muted = m; localStorage.setItem(LS_MUTE, m ? '1' : '0');
+  $('#btnMute').textContent = m ? '🔇' : '🎵';
+  if (master) master.gain.setTargetAtTime(m ? 0 : 1, AC.currentTime, .1);
+}
+
+/* =====================================================================
+   NARRATION – Gemini TTS עם נפילה לקול הדפדפן
+   ===================================================================== */
+const TTS_MODELS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts', 'gemini-2.5-pro-preview-tts'];
+const ttsCache = new Map();
+let ttsModel = null, ttsCooldownUntil = 0, curSrc = null, curUtter = false, lastLine = '', narrToken = 0;
+const STYLE = 'Read the following Hebrew text aloud, in fluent native Israeli Hebrew, as a warm and dramatic adventure-movie narrator, at a calm, clear pace: ';
+
+async function geminiAudio(text) {
+  const key = localStorage.getItem(LS_KEY);
+  if (!key) throw new Error('nokey');
+  if (Date.now() < ttsCooldownUntil) throw new Error('cooldown');
+  const voice = localStorage.getItem(LS_VOICE) || 'Charon';
+  const ck = voice + '|' + text;
+  if (ttsCache.has(ck)) return ttsCache.get(ck);
+  const p = (async () => {
+    const models = ttsModel ? [ttsModel] : TTS_MODELS;
+    let lastErr = null;
+    for (const m of models) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: STYLE + text }] }],
+          generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } }
+        })
+      });
+      if (r.status === 404 || r.status === 400 && !ttsModel) { lastErr = new Error('model ' + m + ' ' + r.status); continue; }
+      if (r.status === 429) { ttsCooldownUntil = Date.now() + 60000; throw new Error('429'); }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const part = j?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+      if (!part) { lastErr = new Error('no audio'); continue; }
+      ttsModel = m;
+      const rate = +((part.inlineData.mimeType || '').match(/rate=(\d+)/)?.[1] || 24000);
+      const bin = atob(part.inlineData.data), n = bin.length >> 1;
+      if (!AC) initAudio();
+      const buf = AC.createBuffer(1, n, rate), ch = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
+      return buf;
+    }
+    throw lastErr || new Error('tts failed');
+  })();
+  ttsCache.set(ck, p);
+  p.catch(() => ttsCache.delete(ck));
+  return p;
+}
+let heVoice = null;
+function pickVoice() {
+  const vs = speechSynthesis?.getVoices?.() || [];
+  heVoice = vs.find(v => /^he|^iw/i.test(v.lang) && /natural|online|neural/i.test(v.name)) || vs.find(v => /^he|^iw/i.test(v.lang)) || null;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+
+function stopNarration() {
+  narrToken++;
+  if (curSrc) { try { curSrc.stop(); } catch (e) {} curSrc = null; }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  speakingUI(false);
+}
+function speakingUI(on) {
+  $('#speaking').classList.toggle('on', on);
+  if (ambBus && AC) ambBus.gain.setTargetAtTime(on ? .22 : .55, AC.currentTime, .3);
+}
+async function narrate(text, remember = true) {
+  if (remember) lastLine = text;
+  stopNarration();
+  const tok = narrToken;
+  try {
+    const buf = await geminiAudio(text);
+    if (tok !== narrToken) return;
+    const s = AC.createBufferSource(); s.buffer = buf;
+    const g = AC.createGain(); g.gain.value = 1.15; s.connect(g).connect(AC.destination);
+    s.onended = () => { if (curSrc === s) { curSrc = null; speakingUI(false); } };
+    curSrc = s; s.start(); speakingUI(true);
+    return;
+  } catch (e) { /* נופלים לקול הדפדפן */ }
+  if (tok !== narrToken || !('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'he-IL'; if (heVoice) u.voice = heVoice; u.rate = .95; u.pitch = .9;
+  u.onend = u.onerror = () => { if (tok === narrToken) speakingUI(false); };
+  speakingUI(true);
+  speechSynthesis.speak(u);
+}
+function prefetch(text) { if (localStorage.getItem(LS_KEY)) geminiAudio(text).catch(() => {}); }
+
+/* =====================================================================
+   3D – THREE.JS TEMPLE
+   ===================================================================== */
+const ROOM_L = 14, ROOM_W = 8, ROOM_H = 7, DOOR_W = 3.2, DOOR_H = 4.6;
+const roomZ = i => -i * ROOM_L;
+const doorZ = i => roomZ(i) - ROOM_L / 2;
+let renderer, scene, camera, gl = true;
+const camBase = new THREE.Vector3(0, 1.7, ROOM_L / 2 + 10);
+const lookBase = new THREE.Vector3(0, 2.2, 0);
+const look = { yaw: 0, pitch: 0, ty: 0, tp: 0 };
+let shakeAmt = 0, bob = 0;
+const frame = { x: 0, y: 0 };
+const doors = [], torchesByRoom = [], tweens = [];
+let torchL1, torchL2, lantern, dust, burst, treasure, rays;
+
+function canvasTex(w, h, draw, srgb = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); draw(x, w, h);
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+function speckle(x, w, h, n, a) {
+  const img = x.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const v = (Math.random() - .5) * n; d[i] += v; d[i + 1] += v * .9; d[i + 2] += v * .75; }
+  x.putImageData(img, 0, 0);
+}
+function brickTex(rows, cols, base, var_, mortar) {
+  return canvasTex(512, 512, (x, w, h) => {
+    x.fillStyle = mortar; x.fillRect(0, 0, w, h);
+    const bh = h / rows;
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * (w / cols / 2);
+      for (let c = -1; c <= cols; c++) {
+        const bw = w / cols, X = c * bw + off, Y = r * bh;
+        const l = base + (Math.random() - .5) * var_;
+        x.fillStyle = `hsl(${28 + Math.random() * 10},${22 + Math.random() * 12}%,${l}%)`;
+        x.fillRect(X + 3, Y + 3, bw - 6, bh - 6);
+        const g = x.createLinearGradient(X, Y, X, Y + bh);
+        g.addColorStop(0, 'rgba(255,230,190,.10)'); g.addColorStop(1, 'rgba(0,0,0,.28)');
+        x.fillStyle = g; x.fillRect(X + 3, Y + 3, bw - 6, bh - 6);
+        if (Math.random() < .35) { x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X + Math.random() * bw, Y + 4); x.lineTo(X + Math.random() * bw, Y + bh - 4); x.stroke(); }
+      }
+    }
+    speckle(x, w, h, 34);
+  });
+}
+function bumpFrom(tex) {
+  const src = tex.image, c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const x = c.getContext('2d'); x.filter = 'grayscale(1) contrast(1.6)'; x.drawImage(src, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function rep(t, a, b) { const c = t.clone(); c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(a, b); c.needsUpdate = true; return c; }
+function glowTex(inner, outer) {
+  return canvasTex(128, 128, (x, w) => {
+    const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    g.addColorStop(0, inner); g.addColorStop(.35, outer); g.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = g; x.fillRect(0, 0, w, w);
+  });
+}
+function flameTex() {
+  return canvasTex(128, 256, (x, w, h) => {
+    const g = x.createRadialGradient(w / 2, h * .68, 2, w / 2, h * .6, h * .45);
+    g.addColorStop(0, 'rgba(255,255,220,1)'); g.addColorStop(.2, 'rgba(255,210,90,.95)'); g.addColorStop(.5, 'rgba(255,110,20,.6)'); g.addColorStop(1, 'rgba(120,20,0,0)');
+    x.fillStyle = g; x.beginPath(); x.moveTo(w / 2, 0); x.quadraticCurveTo(w * 1.05, h * .7, w / 2, h * .98); x.quadraticCurveTo(-w * .05, h * .7, w / 2, 0); x.fill();
+  });
+}
+function doorTextures(i) {
+  const W = 512, H = 736;
+  const drawGlyph = (x, color, lw) => {
+    x.strokeStyle = color; x.fillStyle = color; x.lineWidth = lw;
+    // מסגרת חקוקה
+    x.strokeRect(34, 34, W - 68, H - 68); x.strokeRect(54, 54, W - 108, H - 108);
+    // עיגול שמש
+    x.beginPath(); x.arc(W / 2, H * .43, 130, 0, Math.PI * 2); x.stroke();
+    x.beginPath(); x.arc(W / 2, H * .43, 104, 0, Math.PI * 2); x.stroke();
+    for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; x.beginPath(); x.moveTo(W / 2 + Math.cos(a) * 138, H * .43 + Math.sin(a) * 138); x.lineTo(W / 2 + Math.cos(a) * (k % 2 ? 160 : 176), H * .43 + Math.sin(a) * (k % 2 ? 160 : 176)); x.stroke(); }
+    x.font = `900 ${HEB[i].length > 1 ? 120 : 150}px "Frank Ruehl CLM","David","Times New Roman",serif`;
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(HEB[i], W / 2, H * .44);
+    // שורות כתב חידתי
+    for (let r = 0; r < 3; r++) { const y = H * .74 + r * 34; for (let k = 0; k < 9; k++) { const X = 110 + k * 34; x.beginPath(); if ((k + r) % 3 === 0) x.arc(X, y, 9, 0, Math.PI * 2); else if ((k + r) % 3 === 1) { x.moveTo(X - 9, y + 9); x.lineTo(X, y - 10); x.lineTo(X + 9, y + 9); } else { x.moveTo(X - 9, y - 9); x.lineTo(X + 9, y + 9); x.moveTo(X + 9, y - 9); x.lineTo(X - 9, y + 9); } x.stroke(); } }
+    // משולש עליון
+    x.beginPath(); x.moveTo(W / 2, 80); x.lineTo(W / 2 + 46, 150); x.lineTo(W / 2 - 46, 150); x.closePath(); x.stroke();
+  };
+  const map = canvasTex(W, H, (x) => {
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6d5136'); g.addColorStop(1, '#3d2b1b');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    speckle(x, W, H, 40);
+    x.save(); x.translate(2, 3); drawGlyph(x, 'rgba(0,0,0,.55)', 9); x.restore();
+    drawGlyph(x, 'rgba(160,120,75,.85)', 7);
+    for (let k = 0; k < 14; k++) { x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 1 + Math.random() * 2; x.beginPath(); let X = Math.random() * W, Y = Math.random() * H; x.moveTo(X, Y); for (let s = 0; s < 5; s++) { X += (Math.random() - .5) * 60; Y += Math.random() * 50; x.lineTo(X, Y); } x.stroke(); }
+  });
+  const emi = canvasTex(W, H, (x) => { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); drawGlyph(x, '#fff', 7); });
+  return { map, emi };
+}
+
+function initScene() {
+  const canvas = $('#scene');
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  } catch (e) { gl = false; $('#nogl').style.display = 'block'; canvas.style.display = 'none'; return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));   // חדות במסכי רטינה
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x070402);
+  scene.fog = new THREE.FogExp2(0x0b0603, 0.055);
+  camera = new THREE.PerspectiveCamera(innerWidth < 760 ? 70 : 60, innerWidth / innerHeight, .05, 120);
+
+  scene.add(new THREE.HemisphereLight(0xffd8a8, 0x1a0c05, .55));
+  torchL1 = new THREE.PointLight(0xff9a40, 26, 16, 1.6);
+  torchL2 = new THREE.PointLight(0xff9a40, 26, 16, 1.6);
+  lantern = new THREE.PointLight(0xffc98a, 9, 12, 1.7);
+  scene.add(torchL1, torchL2, lantern);
+
+  // חומרים
+  const wallT = brickTex(8, 4, 30, 12, '#1b120b');
+  const floorT = brickTex(4, 3, 24, 10, '#110b06');
+  const wallMat = new THREE.MeshStandardMaterial({ map: rep(wallT, ROOM_L / 3.5, ROOM_H / 3.5), bumpMap: rep(bumpFrom(wallT), ROOM_L / 3.5, ROOM_H / 3.5), bumpScale: 2.2, roughness: .92 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: rep(floorT, ROOM_W / 3, ROOM_L / 3), bumpMap: rep(bumpFrom(floorT), ROOM_W / 3, ROOM_L / 3), bumpScale: 2.5, roughness: .95 });
+  const ceilMat = new THREE.MeshStandardMaterial({ map: rep(wallT, ROOM_W / 4, ROOM_L / 4), roughness: 1, color: 0x8a7a68 });
+  const blockMat = new THREE.MeshStandardMaterial({ map: rep(wallT, 1, 2), bumpMap: rep(bumpFrom(wallT), 1, 2), bumpScale: 2, roughness: .9 });
+  const lintelMat = new THREE.MeshStandardMaterial({ map: rep(wallT, 1.2, .6), roughness: .9, color: 0xc9b08a });
+  const pillarMat = new THREE.MeshStandardMaterial({ map: rep(wallT, 1, 3), bumpMap: rep(bumpFrom(wallT), 1, 3), bumpScale: 2, roughness: .85, color: 0xd8c2a0 });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b2412, roughness: .8 });
+  const fTex = flameTex(), gTex = glowTex('rgba(255,190,90,.9)', 'rgba(255,110,30,.25)');
+
+  const planeG = new THREE.PlaneGeometry(1, 1);
+  const side = (ROOM_W - DOOR_W) / 2;
+  for (let i = 0; i <= N; i++) {
+    const z = roomZ(i);
+    const floor = new THREE.Mesh(planeG, floorMat); floor.scale.set(ROOM_W, ROOM_L, 1); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, z); scene.add(floor);
+    const ceil = new THREE.Mesh(planeG, ceilMat); ceil.scale.set(ROOM_W, ROOM_L, 1); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, ROOM_H, z); scene.add(ceil);
+    for (const sx of [-1, 1]) {
+      const w = new THREE.Mesh(planeG, wallMat); w.scale.set(ROOM_L, ROOM_H, 1); w.rotation.y = -sx * Math.PI / 2; w.position.set(sx * ROOM_W / 2, ROOM_H / 2, z); scene.add(w);
+      // קורות תקרה
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(ROOM_W, .45, .6), lintelMat); beam.position.set(0, ROOM_H - .22, z + sx * 3.5); scene.add(beam);
+    }
+    // קיר עם פתח (קיר הכניסה של חדר 0, וקיר הדלת של כל חדר)
+    const walls = [doorZ(i)]; if (i === 0) walls.push(ROOM_L / 2);
+    if (i === N) walls.length = 0;
+    for (const wz of walls) {
+      for (const sx of [-1, 1]) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(side, ROOM_H, 1), blockMat); b.position.set(sx * (DOOR_W / 2 + side / 2), ROOM_H / 2, wz); scene.add(b);
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(.42, .52, ROOM_H, 14), pillarMat); p.position.set(sx * (DOOR_W / 2 + 1.05), ROOM_H / 2, wz + (wz === ROOM_L / 2 ? -.8 : .8)); scene.add(p);
+      }
+      const lin = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W + .6, ROOM_H - DOOR_H, 1.3), lintelMat); lin.position.set(0, DOOR_H + (ROOM_H - DOOR_H) / 2, wz); scene.add(lin);
+    }
+    if (i < N) {
+      // דלת אבן
+      const { map, emi } = doorTextures(i);
+      const sideMat = new THREE.MeshStandardMaterial({ color: 0x4a3522, roughness: .9 });
+      const front = new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 3, emissiveMap: emi, emissive: new THREE.Color(0xffa640), emissiveIntensity: .12, roughness: .85 });
+      const door = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W - .05, DOOR_H, .45), [sideMat, sideMat, sideMat, sideMat, front, sideMat]);
+      door.position.set(0, DOOR_H / 2, doorZ(i) + .1);
+      scene.add(door); doors.push({ mesh: door, mat: front, open: false });
+      // לפידים
+      const ts = [];
+      for (const sx of [-1, 1]) {
+        const tx = sx * (DOOR_W / 2 + 1.05), ty = 3.1, tz = doorZ(i) + 1.35;   // לפיד על חזית העמוד
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(.05, .035, .7, 8), woodMat); stick.position.set(tx, ty - .25, tz); stick.rotation.x = .25; scene.add(stick);
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(.12, .07, .16, 10), new THREE.MeshStandardMaterial({ color: 0x5b3d1c, metalness: .6, roughness: .4 })); cup.position.set(tx, ty + .1, tz + .08); scene.add(cup);
+        const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: fTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+        fl.scale.set(.38, .7, 1); fl.position.set(tx, ty + .42, tz + .1); scene.add(fl);
+        const gl2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: gTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55 }));
+        gl2.scale.set(2.2, 2.2, 1); gl2.position.copy(fl.position); scene.add(gl2);
+        ts.push({ fl, gl: gl2, pos: new THREE.Vector3(tx, ty + .45, tz + .4), seed: Math.random() * 100 });
+      }
+      torchesByRoom.push(ts);
+    }
+  }
+  // חדר האוצר
+  const tz = roomZ(N) - 2;
+  const gold = new THREE.MeshStandardMaterial({ color: 0xffc95a, metalness: 1, roughness: .25, emissive: 0x7a4a08, emissiveIntensity: .6 });
+  treasure = new THREE.Group();
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.3, 1.1, 24), pillarMat); ped.position.y = .55; treasure.add(ped);
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(1.4, .8, .9), gold); chest.position.y = 1.5; treasure.add(chest);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, 1.4, 20, 1, false, 0, Math.PI), gold); lid.rotation.z = Math.PI / 2; lid.position.y = 1.9; treasure.add(lid);
+  const idol = new THREE.Mesh(new THREE.IcosahedronGeometry(.32, 0), new THREE.MeshStandardMaterial({ color: 0xffe9a0, emissive: 0xffb733, emissiveIntensity: 1.6, metalness: .5, roughness: .2 }));
+  idol.position.y = 2.75; treasure.add(idol); treasure.userData.idol = idol;
+  treasure.position.set(0, 0, tz); scene.add(treasure);
+  const tl = new THREE.PointLight(0xffc46b, 30, 14, 1.5); tl.position.set(0, 3.5, tz + 1); scene.add(tl);
+  rays = new THREE.Mesh(new THREE.ConeGeometry(2.2, ROOM_H, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd27a, transparent: true, opacity: .12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  rays.position.set(0, ROOM_H / 2, tz); scene.add(rays);
+
+  // אבק באוויר
+  const DN = innerWidth < 760 ? 450 : 900;
+  const dg = new THREE.BufferGeometry(), dp = new Float32Array(DN * 3), dv = new Float32Array(DN * 3);
+  for (let i = 0; i < DN; i++) { dp[i * 3] = (Math.random() - .5) * ROOM_W; dp[i * 3 + 1] = Math.random() * ROOM_H; dp[i * 3 + 2] = (Math.random() - .5) * 16; dv[i * 3] = (Math.random() - .5) * .05; dv[i * 3 + 1] = (Math.random() - .3) * .03; dv[i * 3 + 2] = (Math.random() - .5) * .05; }
+  dg.setAttribute('position', new THREE.BufferAttribute(dp, 3));
+  dust = new THREE.Points(dg, new THREE.PointsMaterial({ size: .035, map: glowTex('rgba(255,240,210,1)', 'rgba(255,200,140,.3)'), color: 0xffdcb0, transparent: true, opacity: .7, depthWrite: false, blending: THREE.AdditiveBlending }));
+  dust.userData.v = dv; scene.add(dust);
+
+  // פרצי חלקיקים (אבק דלת / ניצוצות זהב / אבני נפילה)
+  const BN = 500, bg = new THREE.BufferGeometry();
+  bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BN * 3), 3));
+  bg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(BN * 3), 3));
+  burst = new THREE.Points(bg, new THREE.PointsMaterial({ size: .09, map: glowTex('rgba(255,255,255,1)', 'rgba(255,255,255,.3)'), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  burst.userData = { n: BN, p: [], next: 0 };
+  for (let i = 0; i < BN; i++) burst.userData.p.push({ life: 0, max: 1, v: new THREE.Vector3(), c: new THREE.Color(), g: 1 });
+  burst.frustumCulled = false; scene.add(burst);
+
+  placeTorchLights(0);
+  addEventListener('resize', onResize);
+  addEventListener('pointermove', e => { look.ty = -(e.clientX / innerWidth - .5) * .28; look.tp = -(e.clientY / innerHeight - .5) * .16; });
+  addEventListener('deviceorientation', e => { if (e.gamma == null) return; look.ty = -Math.max(-1, Math.min(1, e.gamma / 35)) * .22; look.tp = -Math.max(-1, Math.min(1, (e.beta - 45) / 40)) * .12; });
+}
+function onResize() {
+  if (!gl) return;
+  camera.aspect = innerWidth / innerHeight; camera.fov = innerWidth < 760 ? 70 : 60; camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5));
+  renderer.setSize(innerWidth, innerHeight);
+}
+function placeTorchLights(i) {
+  if (!gl) return;
+  const ts = torchesByRoom[Math.min(i, N - 1)];
+  torchL1.position.copy(ts[0].pos); torchL2.position.copy(ts[1].pos);
+}
+function emit(n, pos, spread, vel, color, life = 1.6, grav = 1) {
+  if (!gl) return;
+  const B = burst.userData;
+  for (let k = 0; k < n; k++) {
+    const p = B.p[B.next]; const idx = B.next; B.next = (B.next + 1) % B.n;
+    p.life = p.max = life * (.6 + Math.random() * .6); p.g = grav;
+    p.v.set((Math.random() - .5) * vel.x, Math.random() * vel.y, (Math.random() - .5) * vel.z + (vel.dz || 0));
+    p.c.set(color).offsetHSL(0, 0, (Math.random() - .5) * .15);
+    burst.geometry.attributes.position.setXYZ(idx, pos.x + (Math.random() - .5) * spread.x, pos.y + (Math.random() - .5) * spread.y, pos.z + (Math.random() - .5) * spread.z);
+  }
+}
+const ease = { io: k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, out: k => 1 - Math.pow(1 - k, 3), inq: k => k * k };
+function tween(dur, fn, e = ease.io) { return new Promise(res => tweens.push({ t: 0, dur, fn, e, res })); }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  for (let i = tweens.length - 1; i >= 0; i--) { const tw = tweens[i]; tw.t += dt; const k = Math.min(1, tw.t / tw.dur); tw.fn(tw.e(k)); if (k >= 1) { tweens.splice(i, 1); tw.res(); } }
+  if (!gl) return;
+  const t = now / 1000;
+  // לפידים מהבהבים
+  torchesByRoom.forEach((ts, ri) => ts.forEach(tc => {
+    const f = .85 + Math.sin(t * 13 + tc.seed) * .08 + Math.sin(t * 23.7 + tc.seed * 2) * .06 + (Math.random() - .5) * .08;
+    tc.fl.scale.set(.38 * f, .72 * (2 - f) * .95, 1); tc.gl.material.opacity = .42 + f * .18;
+  }));
+  const fl1 = .9 + Math.sin(t * 11) * .07 + (Math.random() - .5) * .1, fl2 = .9 + Math.sin(t * 9.3 + 2) * .07 + (Math.random() - .5) * .1;
+  torchL1.intensity = 26 * fl1; torchL2.intensity = 26 * fl2;
+  // מצלמה
+  look.yaw += (look.ty - look.yaw) * .05; look.pitch += (look.tp - look.pitch) * .05;
+  shakeAmt *= .9;
+  camera.position.set(camBase.x + (Math.random() - .5) * shakeAmt, camBase.y + Math.sin(bob) * .05 + (Math.random() - .5) * shakeAmt, camBase.z);
+  const tgt = lookBase.clone(); tgt.x += Math.sin(look.yaw) * 6; tgt.y += Math.sin(look.pitch) * 4 + Math.sin(t * .5) * .04;
+  // הזזת המסגור כך שהדלת לא תוסתר על ידי חלון השאלה
+  const panelOn = $('#panel').classList.contains('show');
+  frame.x += ((panelOn && innerWidth >= 760 ? Math.min(2.6, 1900 / innerWidth) : 0) - frame.x) * .04;
+  frame.y += ((panelOn && innerWidth < 760 ? -1.5 : 0) - frame.y) * .04;
+  tgt.x += frame.x; tgt.y += frame.y;
+  camera.lookAt(tgt);
+  lantern.position.set(camera.position.x + .3, camera.position.y + .1, camera.position.z - .4);
+  // אבק עוקב אחרי השחקן
+  const dp = dust.geometry.attributes.position.array, dv = dust.userData.v;
+  for (let i = 0; i < dp.length; i += 3) {
+    dp[i] += dv[i] * dt + Math.sin(t * .3 + i) * .0015; dp[i + 1] += dv[i + 1] * dt; dp[i + 2] += dv[i + 2] * dt;
+    if (dp[i + 1] > ROOM_H) dp[i + 1] = 0; if (dp[i + 1] < 0) dp[i + 1] = ROOM_H;
+    if (dp[i] > ROOM_W / 2) dp[i] = -ROOM_W / 2; if (dp[i] < -ROOM_W / 2) dp[i] = ROOM_W / 2;
+    const rz = dp[i + 2] - (camBase.z - 7); if (rz > 9) dp[i + 2] -= 16; if (rz < -7) dp[i + 2] += 16;
+  }
+  dust.geometry.attributes.position.needsUpdate = true;
+  // חלקיקים
+  const B = burst.userData, bp = burst.geometry.attributes.position, bc = burst.geometry.attributes.color;
+  for (let i = 0; i < B.n; i++) {
+    const p = B.p[i];
+    if (p.life <= 0) { bc.setXYZ(i, 0, 0, 0); continue; }
+    p.life -= dt; p.v.y -= 2.2 * p.g * dt;
+    bp.setXYZ(i, bp.getX(i) + p.v.x * dt, Math.max(.02, bp.getY(i) + p.v.y * dt), bp.getZ(i) + p.v.z * dt);
+    const a = Math.max(0, p.life / p.max); bc.setXYZ(i, p.c.r * a, p.c.g * a, p.c.b * a);
+  }
+  bp.needsUpdate = true; bc.needsUpdate = true;
+  // אוצר
+  if (treasure) { const idol = treasure.userData.idol; idol.rotation.y += dt * .8; idol.position.y = 2.75 + Math.sin(t * 1.6) * .08; rays.material.opacity = .09 + Math.sin(t * 1.3) * .03; }
+  renderer.render(scene, camera);
+}
+
+/* ---- אנימציות משחק ---- */
+async function flyTo(i, dur = 3.2) {
+  // הליכה אל עמדת התחנה i
+  const from = camBase.clone(), to = new THREE.Vector3(0, 1.7, roomZ(i) + 3.2);
+  const lf = lookBase.clone(), lt = new THREE.Vector3(0, 2.15, doorZ(i));
+  if (i >= N) { to.set(0, 1.8, roomZ(N) + 4.2); lt.set(0, 1.9, roomZ(N) - 2); }
+  placeTorchLights(i);
+  await tween(dur, k => { camBase.lerpVectors(from, to, k); lookBase.lerpVectors(lf, lt, Math.min(1, k * 1.4)); bob = k * dur * 7.5; });
+}
+async function openDoor(i) {
+  if (!gl) { SFX.rumble(); await wait(900); return; }
+  const d = doors[i]; if (!d || d.open) return; d.open = true;
+  // הזוהר בחריטות
+  await tween(.6, k => { d.mat.emissiveIntensity = .12 + k * 2.6; d.mat.emissive.setHex(0xffc04a); });
+  SFX.rumble(2.6); shakeAmt = .05;
+  const p = d.mesh.position.clone();
+  emit(120, new THREE.Vector3(p.x, .1, p.z + .4), new THREE.Vector3(DOOR_W, .2, .3), { x: 2.2, y: 1.6, z: 1.2, dz: .6 }, 0xb89a6e, 2.2, .3);
+  const sh = setInterval(() => { shakeAmt = Math.max(shakeAmt, .035); emit(6, new THREE.Vector3(p.x, DOOR_H + .2, p.z + .5), new THREE.Vector3(DOOR_W, .1, .2), { x: .4, y: .2, z: .4 }, 0x9c7f58, 1.6, 1); }, 90);
+  await tween(2.3, k => { d.mesh.position.y = DOOR_H / 2 + k * (DOOR_H + .1); }, ease.io);
+  clearInterval(sh);
+  d.mesh.visible = false;
+}
+function successFx(i) {
+  if (!gl) return;
+  const z = i < N ? doorZ(i) + .6 : roomZ(N);
+  emit(160, new THREE.Vector3(0, 2.6, z), new THREE.Vector3(1.6, 1.6, .3), { x: 4, y: 3.4, z: 2.5, dz: 1.5 }, 0xffcf5a, 1.8, .55);
+}
+function failFx(i) {
+  shakeAmt = .12;
+  if (!gl) return;
+  const d = doors[i]; if (d) { d.mat.emissive.setHex(0xff2a10); d.mat.emissiveIntensity = 1.8; tween(1.1, k => { d.mat.emissiveIntensity = 1.8 * (1 - k) + .12 * k; }).then(() => d.mat.emissive.setHex(0xffa640)); }
+  emit(40, new THREE.Vector3(camBase.x, ROOM_H - .3, camBase.z - 2.5), new THREE.Vector3(4, .1, 3), { x: .3, y: .1, z: .3 }, 0x8a6e4c, 2, 1.2);
+}
+function flash(color) { const f = $('#flash'); f.style.background = color; f.style.opacity = '1'; setTimeout(() => f.style.opacity = '0', 160); }
+
+/* =====================================================================
+   HUD
+   ===================================================================== */
+function mult() { return S.streak >= 5 ? 2 : S.streak >= 3 ? 1.5 : 1; }
+function renderHUD() {
+  $('#score .v').textContent = S.score;
+  $('#streak .v').textContent = S.streak;
+  const m = mult(); $('#streak .mult').textContent = m > 1 ? '×' + m : '';
+  $('#streak').classList.toggle('hot', m > 1);
+  $('#lives').innerHTML = [0, 1, 2].map(i => `<span class="${i < S.lives ? '' : 'lost'}">❤️</span>`).join('');
+  $('#hints .v').textContent = S.hints;
+  const pr = $('#progress');
+  if (!pr.children.length) for (let i = 0; i < N; i++) pr.appendChild(el('i'));
+  [...pr.children].forEach((c, i) => { c.className = S.done[i] ? 'done' : i === S.station ? 'cur' : ''; });
+  $('#stationLabel').textContent = S.station < N ? `דלת ${S.station + 1} מתוך ${N} · ${S.done.filter(Boolean).length} נפתחו` : 'כל הדלתות נפתחו!';
+}
+function bumpStat(id) { const e = $(id); e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 450, easing: 'ease-out' }); }
+function toast(ic, title, sub) {
+  const t = el('div', 'toast', `<div class="ic">${ic}</div><div><b>${esc(title)}</b><small>${esc(sub)}</small></div>`);
+  $('#toasts').appendChild(t); setTimeout(() => t.remove(), 3900);
+}
+function unlock(id) {
+  if (S.ach.includes(id)) return;
+  S.ach.push(id); const a = ACH.find(x => x.id === id);
+  toast(a.ic, 'הישג חדש: ' + a.name, a.desc); SFX.ach();
+}
+function flyPoints(n) { const f = $('#pointsFly'); f.textContent = '+' + n; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+
+/* =====================================================================
+   STATIONS
+   ===================================================================== */
+function stationNarr(i) { return `דלת ${i + 1}. ${Q[i].narr}`; }
+
+function showStation(i) {
+  const q = Q[i];
+  cur = { i, q, attempts: 0, hintsUsed: 0, solved: false, removed: new Set(), wrongs: new Set() };
+  const p = $('#panel'); p.className = ''; p.innerHTML = '';
+  p.appendChild(el('div', 'ptop', `<span class="badge">דלת ${i + 1} / ${N}</span><span class="badge">${TYPE_NAME[q.type]}</span><span class="lvl">רמה: ${LEVEL_NAME[q.level]} · ${BASE[q.level - 1]} נק׳</span>`));
+  p.appendChild(el('div', 'ptitle', esc(q.topic)));
+  p.appendChild(el('div', 'task', `<b>🎯 המשימה:</b><span>${esc(q.task)}</span>`));
+  const body = el('div', 'qbody'); p.appendChild(body);
+  if (q.type === 'mc') buildMC(body, q);
+  if (q.type === 'fill') buildFill(body, q);
+  if (q.type === 'order') buildOrder(body, q);
+  if (q.type === 'open') buildOpen(body, q);
+  const act = el('div', 'actions'); act.id = 'acts'; p.appendChild(act);
+  if (q.type !== 'mc') { const b = el('button', 'btn primary', q.type === 'open' ? 'בדיקה' : 'בדיקה ופתיחת הדלת'); b.id = 'btnCheck'; b.onclick = check; act.appendChild(b); }
+  const hb = el('button', 'btn hint', `🕯️ רמז (${S.hints})`); hb.id = 'btnHint'; hb.onclick = useHint; hb.disabled = S.hints <= 0; act.appendChild(hb);
+  p.appendChild(el('div', 'feedback', '')).id = 'fb';
+  void p.offsetWidth; p.classList.add('show'); p.scrollTop = 0;
+  renderHUD();
+  narrate(stationNarr(i));
+  if (i + 1 < N) setTimeout(() => prefetch(stationNarr(i + 1)), 5000);
+}
+
+/* ---- MC ---- */
+function buildMC(body, q) {
+  body.appendChild(el('p', 'qtext', esc(q.text)));
+  const box = el('div', 'opts'); body.appendChild(box);
+  let order = q.options.map((_, k) => k);
+  if (!q.noShuffle) order = shuffle(order);
+  else { const lastIdx = q.options.length - 1; order = shuffle(order.filter(k => k !== lastIdx)).concat(lastIdx); }
+  cur.order = order;
+  order.forEach((k, pos) => {
+    const b = el('button', 'opt', `<span class="k">${HEB[pos]}</span><span>${esc(q.options[k])}</span>`);
+    b.dataset.k = k; b.onclick = () => answerMC(k, b); box.appendChild(b);
+  });
+}
+function answerMC(k, b) {
+  if (cur.solved || busy) return;
+  SFX.click();
+  if (k === cur.q.correct) { b.classList.add('right'); [...document.querySelectorAll('.opt')].forEach(o => o.disabled = true); solved(); }
+  else { b.classList.add('wrong'); b.disabled = true; cur.wrongs.add(k); wrong('זו לא התשובה. הדלת לא זזה – נסו שוב.'); }
+}
+
+/* ---- FILL ---- */
+function buildFill(body, q) {
+  cur.slots = q.answers.map(() => null);
+  const sen = el('div', 'sentence'); body.appendChild(sen);
+  q.parts.forEach(pt => {
+    if (typeof pt === 'number') { const s = el('span', 'blank', '&nbsp;'); s.dataset.slot = pt; s.onclick = () => clearSlot(pt); sen.appendChild(s); }
+    else sen.appendChild(document.createTextNode(pt));
+  });
+  const bank = el('div', 'bank', '<div class="lbl">📦 מחסן המילים</div>'); body.appendChild(bank);
+  shuffle(q.bank).forEach(w => { const c = el('button', 'chip', esc(w)); c.dataset.w = w; c.onclick = () => placeWord(w, c); bank.appendChild(c); });
+  refreshFill();
+}
+function refreshFill() {
+  const nextIdx = cur.slots.findIndex(s => s == null);
+  document.querySelectorAll('.blank').forEach(b => {
+    const k = +b.dataset.slot, w = cur.slots[k];
+    b.classList.toggle('filled', w != null); b.classList.toggle('next', k === nextIdx && !cur.solved);
+    if (!b.classList.contains('good')) b.innerHTML = w != null ? esc(w) : '&nbsp;';
+  });
+  const used = cur.slots.filter(Boolean);
+  document.querySelectorAll('.chip').forEach(c => c.classList.toggle('used', used.includes(c.dataset.w)));
+}
+function placeWord(w) {
+  if (cur.solved) return;
+  const k = cur.slots.findIndex(s => s == null); if (k < 0) return;
+  cur.slots[k] = w; SFX.place();
+  const b = document.querySelector(`.blank[data-slot="${k}"]`); b.classList.remove('bad');
+  refreshFill();
+}
+function clearSlot(k) {
+  if (cur.solved) return;
+  const b = document.querySelector(`.blank[data-slot="${k}"]`);
+  if (b.classList.contains('good')) return;
+  cur.slots[k] = null; b.classList.remove('bad'); SFX.click(); refreshFill();
+}
+
+/* ---- ORDER ---- */
+function buildOrder(body, q) {
+  body.appendChild(el('p', 'qtext', esc(q.text)));
+  let ord = q.items.map((_, k) => k);
+  do { ord = shuffle(ord); } while (ord.every((v, k) => v === k));
+  cur.ord = ord; cur.locked = new Set();
+  const ul = el('ul', 'olist'); ul.id = 'olist'; body.appendChild(ul);
+  renderOrder();
+}
+function renderOrder() {
+  const ul = $('#olist'); ul.innerHTML = '';
+  cur.ord.forEach((k, pos) => {
+    const li = el('li', 'oitem' + (cur.locked.has(pos) ? ' good locked' : ''), `<span class="num">${pos + 1}</span><span class="txt">${esc(cur.q.items[k])}</span>
+      <span class="arr"><button aria-label="למעלה" data-d="-1">▲</button><button aria-label="למטה" data-d="1">▼</button></span>`);
+    li.dataset.pos = pos;
+    li.querySelectorAll('.arr button').forEach(b => b.onclick = e => { e.stopPropagation(); moveItem(pos, pos + +b.dataset.d); });
+    li.addEventListener('pointerdown', e => startDrag(e, li, pos));
+    ul.appendChild(li);
+  });
+}
+function moveItem(a, b) {
+  if (cur.solved || b < 0 || b >= cur.ord.length || cur.locked.has(a) || cur.locked.has(b)) return;
+  [cur.ord[a], cur.ord[b]] = [cur.ord[b], cur.ord[a]]; SFX.place(); renderOrder();
+}
+function startDrag(e, li, pos) {
+  if (cur.solved || cur.locked.has(pos) || e.target.closest('.arr')) return;
+  e.preventDefault();
+  const ul = $('#olist'), items = [...ul.children], startY = e.clientY;
+  const h = li.getBoundingClientRect().height + 8;
+  li.classList.add('dragging'); li.setPointerCapture(e.pointerId);
+  let target = pos;
+  const mv = ev => {
+    const dy = ev.clientY - startY; li.style.transform = `translateY(${dy}px)`;
+    target = Math.max(0, Math.min(items.length - 1, pos + Math.round(dy / h)));
+    items.forEach((it, j) => { if (j === pos) return; let s = 0; if (pos < target && j > pos && j <= target) s = -h; if (pos > target && j < pos && j >= target) s = h; it.style.transform = s ? `translateY(${s}px)` : ''; it.style.transition = 'transform .15s'; });
+  };
+  const up = () => {
+    li.removeEventListener('pointermove', mv); li.removeEventListener('pointerup', up); li.removeEventListener('pointercancel', up);
+    if (target !== pos && ![...cur.locked].some(L => (L >= Math.min(pos, target) && L <= Math.max(pos, target)))) {
+      const [x] = cur.ord.splice(pos, 1); cur.ord.splice(target, 0, x); SFX.place();
+    }
+    renderOrder();
+  };
+  li.addEventListener('pointermove', mv); li.addEventListener('pointerup', up); li.addEventListener('pointercancel', up);
+}
+
+/* ---- OPEN ---- */
+function buildOpen(body, q) {
+  body.appendChild(el('p', 'qtext', esc(q.text)));
+  const ta = el('textarea'); ta.id = 'ans'; ta.placeholder = 'כתבו כאן את התשובה...'; body.appendChild(ta);
+  const wc = el('div', 'wc', ''); body.appendChild(wc);
+  const upd = () => { const n = words(ta.value); wc.textContent = `${n} מילים${n < q.minWords ? ` (מומלץ לפחות ${q.minWords})` : ' ✓'}`; };
+  ta.addEventListener('input', upd); upd();
+  const ck = el('ul', 'check'); ck.id = 'cklist'; body.appendChild(ck);
+}
+const norm = s => s.replace(/[֑-ׇ]/g, '').replace(/["'״׳`]/g, '').replace(/[־\-–]/g, ' ').replace(/\s+/g, ' ');
+const words = s => (s.trim().match(/\S+/g) || []).length;
+function gradeOpen(q, txt) {
+  const t = norm(txt);
+  const res = q.groups.map(g => g.re.some(r => t.includes(norm(r))));
+  const hit = res.filter(Boolean).length;
+  const reqOk = q.groups.every((g, k) => !g.required || res[k]);
+  return { res, pass: reqOk && hit >= q.minGroups && words(txt) >= q.minWords, longEnough: words(txt) >= q.minWords };
+}
+
+/* ---- CHECK ---- */
+function check() {
+  if (cur.solved || busy) return;
+  const q = cur.q; SFX.click();
+  if (q.type === 'fill') {
+    if (cur.slots.some(s => s == null)) { info('שבצו מילה בכל המקומות הריקים, ואז לחצו שוב.'); return; }
+    let bad = 0;
+    cur.slots.forEach((w, k) => { const b = document.querySelector(`.blank[data-slot="${k}"]`); if (w === q.answers[k]) { b.classList.add('good'); b.classList.remove('next'); } else { bad++; b.classList.add('bad'); } });
+    if (!bad) { solved(); return; }
+    // מחזירים את המילים השגויות למחסן
+    setTimeout(() => { cur.slots.forEach((w, k) => { if (w !== q.answers[k]) cur.slots[k] = null; }); document.querySelectorAll('.blank.bad').forEach(b => b.classList.remove('bad')); refreshFill(); }, 900);
+    wrong(`${bad === 1 ? 'מילה אחת לא במקום' : bad + ' מילים לא במקום'}. המילים הנכונות ננעלו בירוק – השלימו את השאר.`);
+  }
+  if (q.type === 'order') {
+    const items = [...document.querySelectorAll('.oitem')]; let bad = 0;
+    cur.ord.forEach((k, pos) => { if (k === pos) { cur.locked.add(pos); } else bad++; });
+    renderOrder();
+    if (!bad) { solved(); return; }
+    document.querySelectorAll('.oitem:not(.locked)').forEach(li => li.classList.add('bad'));
+    setTimeout(() => document.querySelectorAll('.oitem.bad').forEach(li => li.classList.remove('bad')), 1100);
+    wrong(`${bad} פריטים עדיין לא במקום. הפריטים הנכונים ננעלו בירוק.`);
+  }
+  if (q.type === 'open') {
+    const txt = $('#ans').value; cur.attempts++;
+    if (words(txt) < 4) { cur.attempts--; info('כתבו תשובה מלאה – לפחות משפט או שניים.'); return; }
+    const g = gradeOpen(q, txt);
+    const ck = $('#cklist'); ck.innerHTML = '';
+    q.groups.forEach((gr, k) => ck.appendChild(el('li', g.res[k] ? 'ok' : 'no', `${g.res[k] ? '✓' : '✗'} ${esc(gr.label)}`)));
+    if (!g.longEnough) ck.appendChild(el('li', 'no', `✗ התשובה קצרה מדי – הרחיבו (לפחות ${q.minWords} מילים)`));
+    if (g.pass) { solved(); return; }
+    S.streak = 0; renderHUD(); SFX.fail(); failFx(cur.i); flash('rgba(255,60,40,.18)');
+    $('#panel').classList.remove('shake'); void $('#panel').offsetWidth; $('#panel').classList.add('shake');
+    const need = q.minGroups < q.groups.length ? `צריך לפחות ${q.minGroups} מהרכיבים.` : 'צריך את כל הרכיבים.';
+    feedback('bad', '✍️ עוד לא מספיק', `ראו ברשימה מה חסר. ${need} שפרו את התשובה ובדקו שוב.` + (cur.attempts >= 2 ? `<div class="actions"><button class="btn ghost" id="btnModel">הצגת תשובה לדוגמה והמשך</button></div>` : ''));
+    narrate('עוד לא מספיק. בדקו ברשימה מה חסר בתשובה.', false);
+    const bm = $('#btnModel'); if (bm) bm.onclick = () => { cur.showedModel = true; solved(); };
+  }
+}
+
+function info(msg) { feedback('info', 'ℹ️ שימו לב', esc(msg)); }
+function feedback(kind, head, html) {
+  const fb = $('#fb'); fb.className = 'feedback ' + kind; fb.innerHTML = `<div class="fh">${head}</div><div>${html}</div>`;
+  void fb.offsetWidth; fb.classList.add('show');
+  fb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function wrong(msg) {
+  cur.attempts++;
+  S.streak = 0; S.lives--; S.livesLost++;
+  SFX.fail(); failFx(cur.i); flash('rgba(255,50,30,.28)');
+  $('#panel').classList.remove('shake'); void $('#panel').offsetWidth; $('#panel').classList.add('shake');
+  bumpStat('#lives');
+  feedback('bad', '💥 לא נכון', esc(msg));
+  const lines = ['לא בדיוק. נסו שוב.', 'המקדש רועד. נסו שוב.', 'הדלת לא זזה. חשבו שוב.'];
+  narrate(lines[Math.random() * lines.length | 0], false);
+  if (S.lives <= 0) quake();
+  renderHUD(); save();
+}
+async function quake() {
+  S.quakes++; const loss = Math.min(S.score, 150);
+  S.score -= loss; S.lives = 3;
+  SFX.quake(); shakeAmt = .4; flash('rgba(120,60,20,.5)');
+  if (gl) emit(200, new THREE.Vector3(camBase.x, ROOM_H - .2, camBase.z - 3), new THREE.Vector3(7, .2, 6), { x: .5, y: .1, z: .5 }, 0x7a5c3a, 2.4, 1.4);
+  toast('🌋', 'המקדש רועד!', `נגמרו הלבבות: ${loss ? '-' + loss + ' נקודות, ' : ''}קיבלתם 3 לבבות חדשים.`);
+  renderHUD(); save();
+}
+
+function useHint() {
+  if (cur.solved || S.hints <= 0 || busy) return;
+  const q = cur.q;
+  let used = false, msg = '';
+  if (q.type === 'mc') {
+    const cand = q.options.map((_, k) => k).filter(k => k !== q.correct && !cur.removed.has(k) && !cur.wrongs.has(k));
+    if (cand.length > 1 || (cand.length === 1 && q.options.length - cur.removed.size - cur.wrongs.size > 2)) {
+      const k = cand[Math.random() * cand.length | 0]; cur.removed.add(k);
+      const b = document.querySelector(`.opt[data-k="${k}"]`); b.classList.add('gone'); b.disabled = true;
+      msg = 'לפיד הרמז העלים תשובה שגויה אחת. ' + q.hint; used = true;
+    } else { msg = q.hint; used = true; }
+  } else if (q.type === 'fill') {
+    const k = q.answers.findIndex((a, k) => cur.slots[k] !== a);
+    if (k >= 0) {
+      const other = cur.slots.indexOf(q.answers[k]); if (other >= 0) cur.slots[other] = null;
+      cur.slots[k] = q.answers[k];
+      const b = document.querySelector(`.blank[data-slot="${k}"]`); b.classList.add('good'); b.innerHTML = esc(q.answers[k]);
+      refreshFill(); msg = 'לפיד הרמז שיבץ מילה אחת נכונה. ' + q.hint; used = true;
+    }
+  } else if (q.type === 'order') {
+    const pos = cur.ord.findIndex((k, p) => k !== p);
+    if (pos >= 0) { const from = cur.ord.indexOf(pos); [cur.ord[pos], cur.ord[from]] = [cur.ord[from], cur.ord[pos]]; cur.locked.add(pos); renderOrder(); msg = 'לפיד הרמז הציב פריט אחד במקומו. ' + q.hint; used = true; }
+  } else { msg = q.hint; used = true; }
+  if (!used) return;
+  S.hints--; S.hintsUsed++; cur.hintsUsed++;
+  SFX.hint(); bumpStat('#hints');
+  $('#btnHint').innerHTML = `🕯️ רמז (${S.hints})`; $('#btnHint').disabled = S.hints <= 0;
+  feedback('info', '🕯️ רמז', esc(msg));
+  narrate(q.hint, false);
+  renderHUD(); save();
+}
+
+async function solved() {
+  if (cur.solved) return;
+  cur.solved = true; busy = true;
+  const q = cur.q, i = cur.i;
+  if (q.type === 'open' && cur.attempts > 0 && !cur.showedModel) cur.attempts--; // הניסיון המוצלח לא נספר כטעות
+  const first = cur.attempts === 0 && !cur.showedModel;
+  if (first) { S.streak++; S.firstTry++; } else S.streak = 0;
+  S.bestStreak = Math.max(S.bestStreak, S.streak);
+  const attFactor = cur.showedModel ? .2 : [1, .6, .4, .25][Math.min(cur.attempts, 3)];
+  const pts = Math.round(BASE[q.level - 1] * attFactor * Math.pow(.75, cur.hintsUsed) * (first ? mult() : 1) / 5) * 5;
+  S.score += pts; S.done[i] = true;
+  flyPoints(pts); bumpStat('#score');
+  SFX.success(); successFx(i); flash('rgba(255,210,110,.22)');
+  // הישגים
+  if (i === 0) unlock('first');
+  if (S.streak >= 3) unlock('streak3');
+  if (S.streak >= 5) unlock('streak5');
+  if (q.type === 'order' && first) unlock('order');
+  if (q.type === 'open' && first) unlock('open');
+  if (S.done.filter(Boolean).length >= 6) unlock('halfway');
+  if (first && (S.streak === 3 || S.streak === 6 || S.streak === 9) && S.hints < 5) { S.hints++; setTimeout(() => toast('🕯️', 'הרווחתם לפיד רמז!', 'פרס על רצף של ' + S.streak + ' תשובות'), 900); }
+  renderHUD();
+  const praise = ['נכון! הדלת נפתחת.', 'מצוין! האבן זזה.', 'כל הכבוד! המשיכו פנימה.', 'בול! המקדש מכיר בתשובה שלכם.'];
+  const say = praise[Math.random() * praise.length | 0];
+  narrate(say, false);
+  let html = `<span class="gain"><bdi dir="ltr">+${pts}</bdi> נקודות</span>${first && mult() > 1 ? ` (רצף ×${mult()})` : ''}<br>${esc(q.explain)} <button class="minibtn" id="btnExpl">🔊 הקראה</button>`;
+  if (q.type === 'open') html += `<div class="model"><b>תשובה לדוגמה:</b><br>${esc(q.model)}</div>`;
+  feedback('good', '✨ ' + say, html);
+  $('#btnExpl').onclick = () => narrate(q.explain, false);
+  ['#btnCheck', '#btnHint'].forEach(s => { const b = $(s); if (b) b.remove(); });
+  const nb = el('button', 'btn primary', i + 1 < N ? '🚪 פתחו את הדלת והמשיכו' : '👑 אל האוצר!');
+  nb.onclick = () => next(); $('#acts').appendChild(nb);
+  nb.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  S.station = i + 1; save();
+  busy = false;
+}
+
+async function next() {
+  if (busy) return; busy = true;
+  stopNarration();
+  $('#panel').classList.remove('show'); $('#panel').style.display = 'none';
+  const i = cur.i;
+  await openDoor(i);
+  renderHUD();
+  if (i + 1 < N) {
+    await flyTo(i + 1, 3.3);
+    $('#panel').style.display = '';
+    busy = false; showStation(i + 1);
+  } else {
+    await flyTo(N, 4.2);
+    busy = false; finish();
+  }
+}
+
+/* =====================================================================
+   END / RANKING
+   ===================================================================== */
+function maxScore() { let s = 0, st = 0; Q.forEach(q => { st++; s += BASE[q.level - 1] * (st >= 5 ? 2 : st >= 3 ? 1.5 : 1); }); return s; }
+function finish() {
+  $('#hud').style.display = 'none';
+  unlock('finish');
+  if (S.hintsUsed === 0) unlock('nohint');
+  if (S.livesLost === 0) unlock('heart');
+  const pct = S.score / maxScore();
+  const rank = pct >= .85 ? ['שומרי המקדש', '👑'] : pct >= .65 ? ['ארכיאולוגים בכירים', '🏺'] : pct >= .45 ? ['חוקרי שבילים', '🧭'] : ['טירונים במקדש', '🔦'];
+  const stars = pct >= .85 ? 3 : pct >= .55 ? 2 : 1;
+  const secs = Math.round((Date.now() - S.t0) / 1000);
+  let board = []; try { board = JSON.parse(localStorage.getItem(LS_BOARD) || '[]'); } catch (e) {}
+  const entry = { score: S.score, date: new Date().toLocaleDateString('he-IL'), rank: rank[0], id: Date.now() };
+  board.push(entry); board.sort((a, b) => b.score - a.score); board = board.slice(0, 5);
+  try { localStorage.setItem(LS_BOARD, JSON.stringify(board)); localStorage.removeItem(LS_STATE); } catch (e) {}
+  const card = $('#endCard');
+  card.innerHTML = `
+    <div class="kicker">האוצר נמצא!</div>
+    <h1 class="title" style="font-size:clamp(30px,6vw,48px)">יצאתם מהמקדש!</h1>
+    <div class="stars">${[0, 1, 2].map(k => `<span class="${k < stars ? '' : 'dim'}" style="animation-delay:${.3 + k * .25}s">⭐</span>`).join('')}</div>
+    <div class="rank">${rank[1]} ${rank[0]}</div>
+    <div class="endgrid">
+      <div><b>${S.score}</b>נקודות</div>
+      <div><b>${S.firstTry}/${N}</b>בניסיון ראשון</div>
+      <div><b>${S.bestStreak}</b>הרצף הארוך</div>
+      <div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}</b>זמן</div>
+    </div>
+    <h3>🏅 הישגים (${S.ach.length}/${ACH.length})</h3>
+    <div class="ach">${ACH.map(a => `<div class="${S.ach.includes(a.id) ? 'on' : ''}"><b>${a.ic} ${a.name}</b>${a.desc}</div>`).join('')}</div>
+    <h3>📜 טבלת השיאים שלכם (במכשיר הזה)</h3>
+    <table class="board"><tr><th>#</th><th>נקודות</th><th>דרגה</th><th>תאריך</th></tr>
+      ${board.map((b, k) => `<tr class="${b.id === entry.id ? 'me' : ''}"><td>${k + 1}</td><td>${b.score}</td><td>${esc(b.rank)}</td><td>${esc(b.date)}</td></tr>`).join('')}</table>
+    <div class="actions" style="justify-content:center;margin-top:18px">
+      <button class="btn primary bigbtn" id="btnAgain">🔁 משחק חוזר</button>
+    </div>
+    <div class="credit">נוצר על ידי <b>${CREDIT}</b></div>
+    <div class="privacy">הניקוד נשמר רק בדפדפן הזה. שום מידע לא נשלח לשום מקום.</div>`;
+  SFX.fanfare(); successFx(N); shakeAmt = .05;
+  setTimeout(() => { $('#end').style.display = 'flex'; $('#end').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900 }); }, 2600);
+  narrate(`עשיתם את זה! פתחתם את כל שתים עשרה הדלתות והגעתם אל אוצר המקדש. הדרגה שלכם: ${rank[0]}. בהצלחה בבגרות!`);
+  $('#btnAgain').onclick = () => location.reload();
+}
+
+/* =====================================================================
+   SETTINGS
+   ===================================================================== */
+function openSettings() {
+  $('#apiKey').value = localStorage.getItem(LS_KEY) || '';
+  $('#voice').value = localStorage.getItem(LS_VOICE) || 'Charon';
+  $('#ttsStatus').textContent = localStorage.getItem(LS_KEY) ? '🔑 יש מפתח שמור בדפדפן הזה.' : (heVoice ? `ללא מפתח: קול הדפדפן (${heVoice.name}).` : 'ללא מפתח: קול הדפדפן. לא נמצא קול עברי מובנה – מומלץ להזין מפתח.');
+  $('#settings').style.display = 'flex';
+}
+$('#btnSettings').onclick = openSettings; $('#btnSettings2').onclick = openSettings;
+$('#btnCloseSettings').onclick = () => $('#settings').style.display = 'none';
+$('#btnClearKey').onclick = () => { localStorage.removeItem(LS_KEY); ttsCache.clear(); ttsModel = null; $('#apiKey').value = ''; $('#ttsStatus').textContent = 'המפתח נמחק. משתמשים בקול הדפדפן.'; };
+$('#btnSaveKey').onclick = async () => {
+  const k = $('#apiKey').value.trim();
+  localStorage.setItem(LS_VOICE, $('#voice').value);
+  if (!k) { $('#ttsStatus').textContent = 'לא הוזן מפתח – משתמשים בקול הדפדפן.'; return; }
+  localStorage.setItem(LS_KEY, k); ttsCache.clear(); ttsModel = null; ttsCooldownUntil = 0;
+  initAudio();
+  $('#ttsStatus').textContent = '⏳ בודקים את המפתח...';
+  try { await geminiAudio('שלום! אני הקריין של מקדש הבגרות.'); $('#ttsStatus').textContent = '✅ המפתח עובד (' + ttsModel + '). הקריינות תהיה בקול Gemini.'; narrate('שלום! אני הקריין של מקדש הבגרות.', false); }
+  catch (e) { $('#ttsStatus').textContent = '⚠️ הבדיקה נכשלה (' + e.message + '). המפתח נשמר, ובינתיים נשתמש בקול הדפדפן.'; }
+};
+
+/* =====================================================================
+   BOOT
+   ===================================================================== */
+$('#btnReplay').onclick = () => { initAudio(); if (lastLine) narrate(lastLine); };
+$('#btnMute').onclick = () => setMuted(!muted);
+setMuted(muted);
+
+let saved = null;
+try { saved = JSON.parse(localStorage.getItem(LS_STATE) || 'null'); } catch (e) {}
+if (saved && saved.station > 0 && saved.station < N) $('#btnContinue').style.display = '';
+
+initScene();
+requestAnimationFrame(loop);
+if (gl) { camBase.set(0, 1.9, ROOM_L / 2 + 9); lookBase.set(0, 2.4, 0); }
+
+const INTRO = 'ברוכים הבאים, חוקרות וחוקרים. לפניכם המקדש האבוד של הבגרות באזרחות. שתים עשרה דלתות אבן חוסמות את הדרך אל האוצר, וכל דלת נפתחת רק למי שעונה נכון על השאלה החקוקה בה. יש לכם שלושה לבבות ושלושה לפידי רמז. היכנסו בזהירות, ובהצלחה!';
+setTimeout(() => prefetch(INTRO), 300);
+
+async function begin(resume) {
+  initAudio();
+  if (resume && saved) { S = Object.assign(fresh(), saved); S.t0 = Date.now() - (saved.elapsed || 0); }
+  else S = fresh();
+  $('#intro').style.transition = 'opacity .8s'; $('#intro').style.opacity = '0';
+  setTimeout(() => $('#intro').style.display = 'none', 800);
+  $('#hud').style.display = 'block'; renderHUD();
+  // דלתות שכבר נפתחו (בהמשך משחק)
+  for (let k = 0; k < S.station; k++) if (doors[k]) { doors[k].open = true; doors[k].mesh.visible = false; }
+  busy = true;
+  if (!resume) {
+    narrate(INTRO);
+    if (gl) { await tween(2.2, k => { camBase.z = ROOM_L / 2 + 9 - k * 3; }, ease.io); shakeAmt = .03; }
+    await flyTo(0, 4.6);
+  } else {
+    await flyTo(S.station, 1.2);
+  }
+  busy = false;
+  showStation(S.station);
+  prefetch(stationNarr(Math.min(S.station + 1, N - 1)));
+}
+$('#btnStart').onclick = () => begin(false);
+$('#btnContinue').onclick = () => begin(true);
+document.addEventListener('keydown', e => {
+  if (!cur || cur.solved || e.target.tagName === 'TEXTAREA') return;
+  if (cur.q.type === 'mc' && /^[1-4]$/.test(e.key)) { const b = document.querySelectorAll('.opt')[+e.key - 1]; if (b && !b.disabled) b.click(); }
+});
+</script>
+</body>
+</html>
